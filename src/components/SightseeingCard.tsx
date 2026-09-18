@@ -1,9 +1,11 @@
 import React from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SightseeingSpot } from "../types";
+import { useUnits } from "../context/UnitsContext";
 import { formatDistanceMeters } from "../utils/format";
 
 export function SightseeingCard({ spot }: { spot: SightseeingSpot }) {
+  const { unit } = useUnits();
   return (
     <Pressable style={styles.card} onPress={() => Linking.openURL(spot.wikipediaUrl)}>
       {spot.thumbnailUrl ? (
@@ -17,7 +19,7 @@ export function SightseeingCard({ spot }: { spot: SightseeingSpot }) {
         <Text style={styles.title} numberOfLines={1}>
           {spot.title}
         </Text>
-        <Text style={styles.distance}>{formatDistanceMeters(spot.distanceMeters)} away</Text>
+        <Text style={styles.distance}>{formatDistanceMeters(spot.distanceMeters, unit)} away</Text>
         {spot.extract ? (
           <Text style={styles.extract} numberOfLines={2}>
             {spot.extract}

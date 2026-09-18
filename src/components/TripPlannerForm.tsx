@@ -8,6 +8,8 @@ import {
   View,
 } from "react-native";
 import { RouteInfo } from "../types";
+import { useUnits } from "../context/UnitsContext";
+import { formatDistanceKm } from "../utils/format";
 
 interface TripPlannerFormProps {
   fromText: string;
@@ -30,6 +32,7 @@ export function TripPlannerForm({
   error,
   route,
 }: TripPlannerFormProps) {
+  const { unit } = useUnits();
   return (
     <View style={styles.container}>
       <TextInput
@@ -65,7 +68,7 @@ export function TripPlannerForm({
 
       {route ? (
         <Text style={styles.summary}>
-          {route.distanceKm.toFixed(0)} km · {formatDuration(route.durationMin)}
+          {formatDistanceKm(route.distanceKm, unit)} · {formatDuration(route.durationMin)}
         </Text>
       ) : null}
     </View>

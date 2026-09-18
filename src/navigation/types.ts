@@ -5,6 +5,7 @@ export type RootTabParamList = {
   Trip: undefined;
   Chargers: undefined;
   Favorites: undefined;
+  Settings: undefined;
 };
 
 export type RootStackParamList = {

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChargerStation } from "../types";
+import { useUnits } from "../context/UnitsContext";
 import { formatDistanceKm, formatPowerKW } from "../utils/format";
 import { bestR2PowerKW, isR2DCFastCompatible } from "../utils/chargerCompat";
 
@@ -11,6 +12,7 @@ export function ChargerCard({
   station: ChargerStation;
   onPress: () => void;
 }) {
+  const { unit } = useUnits();
   const compatible = isR2DCFastCompatible(station);
   const power = bestR2PowerKW(station);
 
@@ -21,7 +23,7 @@ export function ChargerCard({
           {station.title}
         </Text>
         {station.distanceKm != null ? (
-          <Text style={styles.distance}>{formatDistanceKm(station.distanceKm)}</Text>
+          <Text style={styles.distance}>{formatDistanceKm(station.distanceKm, unit)}</Text>
         ) : null}
       </View>
       {station.operatorTitle ? (
