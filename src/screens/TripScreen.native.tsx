@@ -1,7 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
-import { OsmTileLayer } from "../components/OsmTileLayer";
+import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { useTripPlanner } from "../hooks/useTripPlanner";
@@ -10,15 +9,31 @@ import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 export function TripScreen() {
   const { fromText, setFromText, toText, setToText, isPlanning, error, plan, planTrip } =
     useTripPlanner();
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<LeafletMapHandle>(null);
 
   useEffect(() => {
-    if (plan && mapRef.current) {
-      mapRef.current.fitToCoordinates(plan.route.coordinates, {
-        edgePadding: { top: 40, right: 40, bottom: 40, left: 40 },
-        animated: true,
-      });
-    }
+    if (plan) mapRef.current?.fitToCoordinates(plan.route.coordinates);
+  }, [plan]);
+
+  const markers: LeafletMarkerData[] = useMemo(() => {
+    if (!plan) return [];
+    const stopMarkers: LeafletMarkerData[] = plan.stops.map((station) => ({
+      id: `stop-${station.id}`,
+      latitude: station.latitude,
+      longitude: station.longitude,
+      color: isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0",
+      title: station.title,
+      subtitle: station.operatorTitle ?? undefined,
+    }));
+    const spotMarkers: LeafletMarkerData[] = plan.sightseeing.map((spot) => ({
+      id: `spot-${spot.pageId}`,
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+      color: "#D9822B",
+      title: spot.title,
+      subtitle: "Sightseeing",
+    }));
+    return [...stopMarkers, ...spotMarkers];
   }, [plan]);
 
   return (
@@ -36,32 +51,14 @@ export function TripScreen() {
 
       {plan ? (
         <>
-          <MapView ref={mapRef} style={styles.map} mapType="none">
-            <OsmTileLayer />
-            <Polyline
-              coordinates={plan.route.coordinates}
-              strokeColor="#0B3B36"
-              strokeWidth={4}
-            />
-            {plan.stops.map((station) => (
-              <Marker
-                key={`stop-${station.id}`}
-                coordinate={{ latitude: station.latitude, longitude: station.longitude }}
-                pinColor={isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
-                title={station.title}
-                description={station.operatorTitle ?? undefined}
-              />
-            ))}
-            {plan.sightseeing.map((spot) => (
-              <Marker
-                key={`spot-${spot.pageId}`}
-                coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
-                pinColor="#D9822B"
-                title={spot.title}
-                description="Sightseeing"
-              />
-            ))}
-          </MapView>
+          <LeafletMap
+            ref={mapRef}
+            style={styles.map}
+            initialCenter={plan.route.coordinates[0]}
+            initialZoom={6}
+            markers={markers}
+            polyline={plan.route.coordinates}
+          />
 
           <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>
             <TripResults stops={plan.stops} sightseeing={plan.sightseeing} />

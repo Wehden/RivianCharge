@@ -27,10 +27,12 @@ break doubles as a detour.
 
 ## Tech stack
 
-Expo (React Native) + TypeScript, `react-native-maps`, `expo-location`,
-React Navigation, and `AsyncStorage` for local favorites. No backend - the
-app talks directly to Open Charge Map, Wikipedia, OSRM, and OpenStreetMap's
-Nominatim (for geocoding place names typed into the trip planner).
+Expo (React Native) + TypeScript, a Leaflet map rendered via
+`react-native-webview` (see "Why not Google/Apple Maps" below),
+`expo-location`, React Navigation, and `AsyncStorage` for local favorites.
+No backend - the app talks directly to Open Charge Map, Wikipedia, OSRM,
+and OpenStreetMap's Nominatim (for geocoding place names typed into the
+trip planner).
 
 ## Getting started
 
@@ -56,32 +58,40 @@ cp .env.example .env
 ### A note on this app's free OpenStreetMap-based APIs
 
 Geocoding (Nominatim), routing (OSRM), and the map's own tiles
-(tile.openstreetmap.org, via `src/components/OsmTileLayer.tsx`) all use
-OpenStreetMap's shared public servers, which are fine for light/personal
-use but explicitly not meant for production traffic - no uptime guarantee,
-and usage limits apply. Swap in a self-hosted or paid instance before
-shipping this to real users.
+(tile.openstreetmap.org, loaded inside `src/components/LeafletMap.tsx`) all
+use OpenStreetMap's shared public servers, which are fine for
+light/personal use but explicitly not meant for production traffic - no
+uptime guarantee, and usage limits apply. Swap in a self-hosted or paid
+instance before shipping this to real users.
 
-### Why the map doesn't use Google/Apple Maps
+### Why the map isn't Google/Apple Maps
 
-The native map view is deliberately set to `mapType="none"` with an
-OpenStreetMap tile overlay instead of Google Maps (Android) / Apple Maps
-(iOS). Google Maps on Android requires an API key tied to a Google Cloud
-**billing account** (even to stay within the free tier) - without one, the
-map renders solid black in Expo Go. Using OSM tiles avoids that requirement
-entirely, at the cost of Google's map styling/imagery. If you'd rather use
-Google Maps, drop the `mapType`/`<OsmTileLayer />` overrides in
-`MapScreen.native.tsx` and `TripScreen.native.tsx`, get a key at
-[console.cloud.google.com](https://console.cloud.google.com), and add it
-via the `react-native-maps` config plugin in `app.json` - see
-[the Expo docs](https://docs.expo.dev/versions/latest/sdk/map-view/).
+The map (`src/components/LeafletMap.tsx`) is [Leaflet](https://leafletjs.com)
+rendered inside a `react-native-webview`, not `react-native-maps`. On
+Android, `react-native-maps` always wraps the native Google Maps SDK - it
+requires a Google Cloud **billing account** just to render anything at all
+(even to stay within the free tier, and even for custom tiles with
+`mapType="none"`), confirmed by testing on a real device: without a key,
+the map renders solid black in Expo Go, no matter the tile source. A
+WebView-based Leaflet map sidesteps that entirely - free, no account, same
+approach used by the rest of the app - at the cost of Google's/Apple's
+native map styling and a slightly less "native" feel (JS-driven pan/zoom
+inside a WebView rather than a native map view).
+
+If you'd rather have native Google/Apple Maps, `react-native-maps` is a
+reasonable swap back in for `MapScreen.native.tsx`/`TripScreen.native.tsx`;
+you'll need a Google Maps API key (with billing enabled) from
+[console.cloud.google.com](https://console.cloud.google.com) for Android,
+added via the `react-native-maps` config plugin in `app.json` - see
+[the Expo docs](https://docs.expo.dev/versions/latest/sdk/map-view/). iOS
+needs no key (Apple Maps).
 
 ## Project structure
 
 ```
 src/
   api/            Open Charge Map, Wikipedia, and routing (OSRM/Nominatim) clients
-  components/      Reusable UI (charger cards, connector badges, filters, trip form, OSM map tiles)
+  components/      Reusable UI (charger cards, connector badges, filters, trip form, Leaflet map)
   constants/       Rivian connector-compatibility data, per-model specs
   context/         Favorites, units, and vehicle selection (AsyncStorage-backed)
   hooks/           Location, trip planning

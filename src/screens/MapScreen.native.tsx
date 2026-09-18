@@ -1,15 +1,14 @@
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
-import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import MapView, { Callout, Marker, Region } from "react-native-maps";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { FilterBar } from "../components/FilterBar";
-import { OsmTileLayer } from "../components/OsmTileLayer";
+import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { RootStackParamList } from "../navigation/types";
-import { ChargerStation, SightseeingSpot } from "../types";
+import { ChargerStation, Coordinates, SightseeingSpot } from "../types";
 import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
@@ -18,8 +17,9 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
   const { coords, isLoading: isLocating, errorMessage } = useCurrentLocation();
+  const mapRef = useRef<LeafletMapHandle>(null);
 
-  const [region, setRegion] = useState<Region | null>(null);
+  const [center, setCenter] = useState<Coordinates | null>(null);
   const [chargers, setChargers] = useState<ChargerStation[]>([]);
   const [spots, setSpots] = useState<SightseeingSpot[]>([]);
   const [dcFastOnly, setDcFastOnly] = useState(true);
@@ -28,22 +28,15 @@ export function MapScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (coords && !region) {
-      setRegion({
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-        latitudeDelta: 0.3,
-        longitudeDelta: 0.3,
-      });
-    }
-  }, [coords, region]);
+    if (coords && !center) setCenter(coords);
+  }, [coords, center]);
 
   const loadForRegion = useCallback(
-    (center: { latitude: number; longitude: number }) => {
+    (region: Coordinates) => {
       setIsLoadingChargers(true);
       setLoadError(null);
       fetchNearbyChargers({
-        center,
+        center: region,
         distanceKm: 40,
         connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
         minPowerKW: USEFUL_DC_FAST_MIN_KW,
@@ -57,7 +50,7 @@ export function MapScreen() {
         .finally(() => setIsLoadingChargers(false));
 
       if (showSightseeing) {
-        fetchNearbySightseeing({ center, radiusMeters: 10000, limit: 25 })
+        fetchNearbySightseeing({ center: region, radiusMeters: 10000, limit: 25 })
           .then(setSpots)
           .catch(() => {});
       }
@@ -66,17 +59,54 @@ export function MapScreen() {
   );
 
   useEffect(() => {
-    if (region) {
-      loadForRegion({ latitude: region.latitude, longitude: region.longitude });
-    }
-    // Only reload automatically once we have an initial region; further
-    // reloads happen on user map movement (onRegionChangeComplete) or filter toggles.
+    if (center) loadForRegion(center);
+    // Only reload automatically once we have an initial center; further
+    // reloads happen on user map movement (onRegionChange) or filter toggles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!region, showSightseeing]);
+  }, [!!center, showSightseeing]);
 
   const visibleChargers = dcFastOnly ? chargers.filter(isRivianDCFastCompatible) : chargers;
 
-  if (!region) {
+  const markers: LeafletMarkerData[] = useMemo(() => {
+    const chargerMarkers: LeafletMarkerData[] = visibleChargers.map((station) => ({
+      id: `charger-${station.id}`,
+      latitude: station.latitude,
+      longitude: station.longitude,
+      color: isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0",
+      title: station.title,
+      subtitle: station.operatorTitle ?? "Unknown operator",
+      navigable: true,
+    }));
+    const spotMarkers: LeafletMarkerData[] = showSightseeing
+      ? spots.map((spot) => ({
+          id: `spot-${spot.pageId}`,
+          latitude: spot.latitude,
+          longitude: spot.longitude,
+          color: "#D9822B",
+          title: spot.title,
+          subtitle: "Sightseeing",
+        }))
+      : [];
+    return [...chargerMarkers, ...spotMarkers];
+  }, [visibleChargers, showSightseeing, spots]);
+
+  const stationsById = useMemo(() => {
+    const map = new Map<number, ChargerStation>();
+    visibleChargers.forEach((s) => map.set(s.id, s));
+    return map;
+  }, [visibleChargers]);
+
+  const handleMarkerPress = useCallback(
+    (id: string) => {
+      const match = id.match(/^charger-(\d+)$/);
+      if (!match) return;
+      const station = stationsById.get(Number(match[1]));
+      if (station) navigation.navigate("ChargerDetail", { station });
+    },
+    [stationsById, navigation]
+  );
+
+  if (!center) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#0B3B36" />
@@ -98,63 +128,40 @@ export function MapScreen() {
       {errorMessage ? <Text style={styles.banner}>{errorMessage}</Text> : null}
       {loadError ? <Text style={styles.banner}>{loadError}</Text> : null}
 
-      <MapView
-        style={styles.map}
-        initialRegion={region}
-        mapType="none"
-        showsUserLocation
-        showsMyLocationButton
-        onRegionChangeComplete={(r: Region) =>
-          loadForRegion({ latitude: r.latitude, longitude: r.longitude })
-        }
-      >
-        <OsmTileLayer />
+      <View style={styles.mapContainer}>
+        <LeafletMap
+          ref={mapRef}
+          style={styles.map}
+          initialCenter={center}
+          userLocation={coords}
+          markers={markers}
+          onMarkerPress={handleMarkerPress}
+          onRegionChange={loadForRegion}
+        />
 
-        {visibleChargers.map((station) => (
-          <Marker
-            key={`charger-${station.id}`}
-            coordinate={{ latitude: station.latitude, longitude: station.longitude }}
-            pinColor={isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
-            onCalloutPress={() => navigation.navigate("ChargerDetail", { station })}
+        {coords ? (
+          <Pressable
+            style={styles.recenterButton}
+            onPress={() => mapRef.current?.recenter(coords)}
           >
-            <Callout>
-              <View style={{ maxWidth: 220 }}>
-                <Text style={{ fontWeight: "700" }}>{station.title}</Text>
-                <Text style={{ fontSize: 12, color: "#3A3A3A" }}>
-                  {station.operatorTitle ?? "Unknown operator"}
-                </Text>
-                <Text style={{ fontSize: 12, color: "#1F8A5C", marginTop: 4 }}>
-                  Tap for details
-                </Text>
-              </View>
-            </Callout>
-          </Marker>
-        ))}
+            <Text style={styles.recenterButtonText}>📍</Text>
+          </Pressable>
+        ) : null}
 
-        {showSightseeing &&
-          spots.map((spot) => (
-            <Marker
-              key={`spot-${spot.pageId}`}
-              coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
-              pinColor="#D9822B"
-              title={spot.title}
-              description="Sightseeing"
-            />
-          ))}
-      </MapView>
-
-      {isLoadingChargers ? (
-        <View style={styles.loadingPill}>
-          <ActivityIndicator size="small" color="#0B3B36" />
-          <Text style={styles.loadingPillText}>Loading chargers…</Text>
-        </View>
-      ) : null}
+        {isLoadingChargers ? (
+          <View style={styles.loadingPill}>
+            <ActivityIndicator size="small" color="#0B3B36" />
+            <Text style={styles.loadingPillText}>Loading chargers…</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F5F6F5" },
+  mapContainer: { flex: 1 },
   map: { flex: 1 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   loadingText: { marginTop: 8, color: "#3A3A3A" },
@@ -165,6 +172,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
+  recenterButton: {
+    position: "absolute",
+    bottom: 20,
+    right: 16,
+    backgroundColor: "#FFFFFF",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  recenterButtonText: { fontSize: 18 },
   loadingPill: {
     position: "absolute",
     bottom: 20,

@@ -1,0 +1,208 @@
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { StyleProp, ViewStyle } from "react-native";
+import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { Coordinates } from "../types";
+
+// react-native-maps always wraps the native Google Maps SDK on Android,
+// which requires an API key tied to a Google Cloud billing account just to
+// render anything - without one, the map is solid black (confirmed testing
+// on a real device). This renders a Leaflet map (free OpenStreetMap tiles,
+// no key/billing needed) inside a WebView instead. See README.
+
+export interface LeafletMarkerData {
+  id: string;
+  latitude: number;
+  longitude: number;
+  color: string;
+  title?: string;
+  subtitle?: string;
+  /** Only markers with this set show a tappable "View details" link. */
+  navigable?: boolean;
+}
+
+export interface LeafletMapHandle {
+  fitToCoordinates: (points: Coordinates[]) => void;
+  recenter: (center: Coordinates, zoom?: number) => void;
+}
+
+interface LeafletMapProps {
+  initialCenter: Coordinates;
+  initialZoom?: number;
+  markers: LeafletMarkerData[];
+  polyline?: Coordinates[];
+  userLocation?: Coordinates | null;
+  onMarkerPress?: (id: string) => void;
+  onRegionChange?: (center: Coordinates) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function LeafletMap(
+  {
+    initialCenter,
+    initialZoom = 12,
+    markers,
+    polyline,
+    userLocation,
+    onMarkerPress,
+    onRegionChange,
+    style,
+  },
+  ref
+) {
+  const webviewRef = useRef<WebView>(null);
+  const isReady = useRef(false);
+  const inject = (js: string) => webviewRef.current?.injectJavaScript(`${js}; true;`);
+
+  useImperativeHandle(ref, () => ({
+    fitToCoordinates: (points) => inject(`window.fitToBounds(${JSON.stringify(JSON.stringify(points))})`),
+    recenter: (center, zoom) =>
+      inject(`window.recenter(${center.latitude}, ${center.longitude}, ${zoom ?? initialZoom})`),
+  }));
+
+  useEffect(() => {
+    if (!isReady.current) return;
+    inject(`window.setMarkers(${JSON.stringify(JSON.stringify(markers))})`);
+  }, [markers]);
+
+  useEffect(() => {
+    if (!isReady.current) return;
+    inject(`window.setPolyline(${JSON.stringify(JSON.stringify(polyline ?? []))})`);
+  }, [polyline]);
+
+  useEffect(() => {
+    if (!isReady.current || !userLocation) return;
+    inject(`window.setUserLocation(${userLocation.latitude}, ${userLocation.longitude})`);
+  }, [userLocation]);
+
+  const handleMessage = (event: WebViewMessageEvent) => {
+    let msg: any;
+    try {
+      msg = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+
+    if (msg.type === "ready") {
+      isReady.current = true;
+      inject(`window.setMarkers(${JSON.stringify(JSON.stringify(markers))})`);
+      if (polyline) inject(`window.setPolyline(${JSON.stringify(JSON.stringify(polyline))})`);
+      if (userLocation) {
+        inject(`window.setUserLocation(${userLocation.latitude}, ${userLocation.longitude})`);
+      }
+    } else if (msg.type === "markerPress") {
+      onMarkerPress?.(msg.id);
+    } else if (msg.type === "regionChange") {
+      onRegionChange?.({ latitude: msg.latitude, longitude: msg.longitude });
+    }
+  };
+
+  return (
+    <WebView
+      ref={webviewRef}
+      originWhitelist={["*"]}
+      source={{ html: buildHtml(initialCenter, initialZoom) }}
+      style={style}
+      onMessage={handleMessage}
+    />
+  );
+});
+
+function buildHtml(center: Coordinates, zoom: number): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; }
+    .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .leaflet-popup-content a.rc-details { color: #0B3B36; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var map = L.map('map').setView([${center.latitude}, ${center.longitude}], ${zoom});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    var markerLayer = L.layerGroup().addTo(map);
+    var polylineLayer = null;
+    var userMarker = null;
+
+    function post(msg) {
+      window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    map.on('moveend', function () {
+      var c = map.getCenter();
+      post({ type: 'regionChange', latitude: c.lat, longitude: c.lng });
+    });
+
+    window.__rcMarkerTap = function (id) {
+      post({ type: 'markerPress', id: id });
+    };
+
+    window.setMarkers = function (json) {
+      var markers = JSON.parse(json);
+      markerLayer.clearLayers();
+      markers.forEach(function (m) {
+        var icon = L.divIcon({
+          className: '',
+          html: '<div class="rc-pin" style="width:16px;height:16px;background:' + m.color + ';"></div>',
+          iconSize: [16, 16],
+        });
+        var marker = L.marker([m.latitude, m.longitude], { icon: icon }).addTo(markerLayer);
+        var html = '';
+        if (m.title) html += '<b>' + escapeHtml(m.title) + '</b>';
+        if (m.subtitle) html += '<br/>' + escapeHtml(m.subtitle);
+        if (m.navigable) {
+          html += '<br/><a class="rc-details" href="#" onclick="window.__rcMarkerTap(\\'' + m.id + '\\');return false;">View details &rarr;</a>';
+        }
+        if (html) marker.bindPopup(html);
+      });
+    };
+
+    window.setPolyline = function (json) {
+      var coords = JSON.parse(json);
+      if (polylineLayer) { map.removeLayer(polylineLayer); polylineLayer = null; }
+      if (coords.length > 0) {
+        polylineLayer = L.polyline(
+          coords.map(function (c) { return [c.latitude, c.longitude]; }),
+          { color: '#0B3B36', weight: 4 }
+        ).addTo(map);
+      }
+    };
+
+    window.setUserLocation = function (lat, lng) {
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([lat, lng], {
+        radius: 7, color: '#fff', weight: 2, fillColor: '#2A7FE8', fillOpacity: 1
+      }).addTo(map);
+    };
+
+    window.fitToBounds = function (json) {
+      var points = JSON.parse(json);
+      if (points.length === 0) return;
+      var bounds = L.latLngBounds(points.map(function (c) { return [c.latitude, c.longitude]; }));
+      map.fitBounds(bounds, { padding: [40, 40] });
+    };
+
+    window.recenter = function (lat, lng, zoom) {
+      map.setView([lat, lng], zoom);
+    };
+
+    post({ type: 'ready' });
+  </script>
+</body>
+</html>`;
+}

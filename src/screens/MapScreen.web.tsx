@@ -2,10 +2,10 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ChargerListScreen } from "./ChargerListScreen";
 
-// react-native-maps has no real web renderer, and even importing it breaks
-// the web bundle - so this platform-specific file (picked automatically by
-// Metro over MapScreen.tsx/.native.tsx when bundling for web) never imports
-// it, and falls back to the list view instead of a blank/crashed map.
+// The native map (LeafletMap, rendered via react-native-webview) isn't
+// wired up for web yet - this platform-specific file (picked automatically
+// by Metro over MapScreen.native.tsx when bundling for web) falls back to
+// the list view instead.
 export function MapScreen() {
   return (
     <View style={{ flex: 1 }}>
