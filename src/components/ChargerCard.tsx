@@ -1,0 +1,76 @@
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ChargerStation } from "../types";
+import { formatDistanceKm, formatPowerKW } from "../utils/format";
+import { bestR2PowerKW, isR2DCFastCompatible } from "../utils/chargerCompat";
+
+export function ChargerCard({
+  station,
+  onPress,
+}: {
+  station: ChargerStation;
+  onPress: () => void;
+}) {
+  const compatible = isR2DCFastCompatible(station);
+  const power = bestR2PowerKW(station);
+
+  return (
+    <Pressable style={styles.card} onPress={onPress}>
+      <View style={styles.header}>
+        <Text style={styles.title} numberOfLines={1}>
+          {station.title}
+        </Text>
+        {station.distanceKm != null ? (
+          <Text style={styles.distance}>{formatDistanceKm(station.distanceKm)}</Text>
+        ) : null}
+      </View>
+      {station.operatorTitle ? (
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {station.operatorTitle}
+        </Text>
+      ) : null}
+      <Text style={styles.address} numberOfLines={1}>
+        {[station.addressLine1, station.town, station.stateOrProvince]
+          .filter(Boolean)
+          .join(", ")}
+      </Text>
+      <View style={styles.footer}>
+        <View
+          style={[
+            styles.compatPill,
+            compatible ? styles.compatPillYes : styles.compatPillNo,
+          ]}
+        >
+          <Text style={styles.compatPillText}>
+            {compatible ? `R2 fast charge · ${formatPowerKW(power)}` : "No DC fast for R2"}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 14,
+    marginHorizontal: 16,
+    marginVertical: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  title: { fontSize: 16, fontWeight: "700", color: "#111", flexShrink: 1 },
+  distance: { fontSize: 13, color: "#6A6A6A", marginLeft: 8 },
+  subtitle: { fontSize: 13, color: "#3A3A3A", marginTop: 2 },
+  address: { fontSize: 13, color: "#6A6A6A", marginTop: 2 },
+  footer: { flexDirection: "row", marginTop: 8 },
+  compatPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  compatPillYes: { backgroundColor: "#1F8A5C" },
+  compatPillNo: { backgroundColor: "#B0B0B0" },
+  compatPillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+});
