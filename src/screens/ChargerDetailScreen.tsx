@@ -14,14 +14,20 @@ import { ConnectorBadge } from "../components/ConnectorBadge";
 import { SightseeingCard } from "../components/SightseeingCard";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useFavorites } from "../context/FavoritesContext";
+import { useVehicle } from "../context/VehicleContext";
+import { VEHICLE_LABELS } from "../constants/rivian";
 import { RootStackParamList } from "../navigation/types";
 import { SightseeingSpot } from "../types";
+import { getRivianCompatibleConnections } from "../utils/chargerCompat";
+import { formatPowerKW } from "../utils/format";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ChargerDetail">;
 
 export function ChargerDetailScreen({ route }: Props) {
   const { station } = route.params;
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { vehicle } = useVehicle();
+  const vehicleLabel = VEHICLE_LABELS[vehicle];
   const [spots, setSpots] = useState<SightseeingSpot[]>([]);
   const [isLoadingSpots, setIsLoadingSpots] = useState(true);
   const [spotsError, setSpotsError] = useState<string | null>(null);
@@ -55,6 +61,20 @@ export function ChargerDetailScreen({ route }: Props) {
     if (url) Linking.openURL(url);
   };
 
+  const compatibleConnections = getRivianCompatibleConnections(station);
+  const isCompatible = compatibleConnections.length > 0;
+  const bestConnection = compatibleConnections.reduce<(typeof compatibleConnections)[number] | null>(
+    (best, c) => ((c.powerKW ?? 0) > (best?.powerKW ?? 0) ? c : best),
+    null
+  );
+  const otherConnectorTitles = Array.from(
+    new Set(
+      station.connections
+        .filter((c) => !compatibleConnections.includes(c))
+        .map((c) => c.connectionTypeTitle)
+    )
+  );
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.header}>
@@ -76,6 +96,31 @@ export function ChargerDetailScreen({ route }: Props) {
       {station.usageCost ? (
         <Text style={styles.cost}>Cost: {station.usageCost}</Text>
       ) : null}
+
+      <View style={[styles.compatBanner, isCompatible ? styles.compatBannerYes : styles.compatBannerNo]}>
+        <Text
+          style={[
+            styles.compatBannerIcon,
+            { color: isCompatible ? "#1F8A5C" : "#8A2E2E" },
+          ]}
+        >
+          {isCompatible ? "✓" : "✕"}
+        </Text>
+        <View style={styles.compatBannerText}>
+          <Text style={styles.compatBannerTitle}>
+            {isCompatible ? `Compatible with your ${vehicleLabel}` : `Not compatible with your ${vehicleLabel}`}
+          </Text>
+          <Text style={styles.compatBannerSubtitle}>
+            {isCompatible
+              ? `DC fast charge via ${bestConnection?.connectionTypeTitle} · up to ${formatPowerKW(
+                  bestConnection?.powerKW ?? null
+                )}`
+              : otherConnectorTitles.length > 0
+                ? `No CCS1 or NACS port here - only ${otherConnectorTitles.join(", ")}`
+                : "No CCS1 or NACS port reported here"}
+          </Text>
+        </View>
+      </View>
 
       <Pressable style={styles.directionsButton} onPress={openInMaps}>
         <Text style={styles.directionsButtonText}>Directions</Text>
@@ -118,6 +163,22 @@ const styles = StyleSheet.create({
   operator: { fontSize: 14, color: "#3A3A3A", paddingHorizontal: 16, marginTop: 4 },
   address: { fontSize: 14, color: "#6A6A6A", paddingHorizontal: 16, marginTop: 4 },
   cost: { fontSize: 14, color: "#3A3A3A", paddingHorizontal: 16, marginTop: 8 },
+  compatBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  compatBannerYes: { backgroundColor: "#E4F5EC", borderColor: "#1F8A5C" },
+  compatBannerNo: { backgroundColor: "#F1F1F1", borderColor: "#D0D0D0" },
+  compatBannerIcon: { fontSize: 18, fontWeight: "700", marginTop: 1 },
+  compatBannerText: { flex: 1 },
+  compatBannerTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
+  compatBannerSubtitle: { fontSize: 13, color: "#3A3A3A", marginTop: 2 },
   directionsButton: {
     backgroundColor: "#0B3B36",
     marginHorizontal: 16,
