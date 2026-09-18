@@ -41,3 +41,15 @@ export interface Coordinates {
 }
 
 export type ConnectorFilter = "all" | "dcFastOnly";
+
+export interface GeocodeResult {
+  latitude: number;
+  longitude: number;
+  label: string;
+}
+
+export interface RouteInfo {
+  coordinates: Coordinates[];
+  distanceKm: number;
+  durationMin: number;
+}

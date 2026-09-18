@@ -1,0 +1,58 @@
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { ChargerCard } from "./ChargerCard";
+import { SightseeingCard } from "./SightseeingCard";
+import { RootStackParamList } from "../navigation/types";
+import { ChargerStation, SightseeingSpot } from "../types";
+
+type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+export function TripResults({
+  stops,
+  sightseeing,
+}: {
+  stops: ChargerStation[];
+  sightseeing: SightseeingSpot[];
+}) {
+  const navigation = useNavigation<Nav>();
+
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>
+        Charging stops along the way ({stops.length})
+      </Text>
+      {stops.length === 0 ? (
+        <Text style={styles.emptyText}>No R2-compatible fast chargers found along this route.</Text>
+      ) : (
+        stops.map((station) => (
+          <ChargerCard
+            key={station.id}
+            station={station}
+            onPress={() => navigation.navigate("ChargerDetail", { station })}
+          />
+        ))
+      )}
+
+      <Text style={styles.sectionTitle}>Sightseeing along the way ({sightseeing.length})</Text>
+      {sightseeing.length === 0 ? (
+        <Text style={styles.emptyText}>Nothing notable found along this route.</Text>
+      ) : (
+        sightseeing.map((spot) => <SightseeingCard key={spot.pageId} spot={spot} />)
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111",
+    paddingHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 4,
+  },
+  emptyText: { fontSize: 13, color: "#6A6A6A", paddingHorizontal: 16 },
+});

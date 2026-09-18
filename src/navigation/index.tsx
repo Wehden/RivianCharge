@@ -7,6 +7,7 @@ import { ChargerDetailScreen } from "../screens/ChargerDetailScreen";
 import { ChargerListScreen } from "../screens/ChargerListScreen";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
 import { MapScreen } from "../screens/MapScreen";
+import { TripScreen } from "../screens/TripScreen";
 import { RootStackParamList, RootTabParamList } from "./types";
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -14,6 +15,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const TAB_ICONS: Record<keyof RootTabParamList, string> = {
   Map: "🗺️",
+  Trip: "🧭",
   Chargers: "🔌",
   Favorites: "★",
 };
@@ -28,6 +30,7 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map" }} />
+      <Tab.Screen name="Trip" component={TripScreen} options={{ title: "Trip" }} />
       <Tab.Screen name="Chargers" component={ChargerListScreen} options={{ title: "Chargers" }} />
       <Tab.Screen name="Favorites" component={FavoritesScreen} options={{ title: "Favorites" }} />
     </Tab.Navigator>

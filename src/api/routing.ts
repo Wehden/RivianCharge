@@ -1,0 +1,71 @@
+import { Coordinates, GeocodeResult, RouteInfo } from "../types";
+
+// Both of these hit OpenStreetMap's shared public demo servers, which are
+// fine for light/personal use but explicitly not meant for production
+// traffic (rate limits apply, no uptime guarantee). Swap in a self-hosted
+// or paid instance before shipping this to real users - see README.
+const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+const OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
+
+// Nominatim's usage policy wants a User-Agent identifying the app. Browsers
+// silently drop this header on `fetch` (send Referer instead, which also
+// satisfies the policy), but native platforms honor it.
+const USER_AGENT = "RivianChargeApp/1.0 (https://github.com/Wehden/Rivian.Charge)";
+
+export async function geocodeLocation(query: string): Promise<GeocodeResult | null> {
+  const params = new URLSearchParams({
+    q: query,
+    format: "jsonv2",
+    limit: "1",
+  });
+
+  const response = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {
+    headers: { "User-Agent": USER_AGENT },
+  });
+  if (!response.ok) {
+    throw new Error(`Location search failed (${response.status})`);
+  }
+
+  const results: { lat: string; lon: string; display_name: string }[] = await response.json();
+  if (results.length === 0) return null;
+
+  const [first] = results;
+  return {
+    latitude: parseFloat(first.lat),
+    longitude: parseFloat(first.lon),
+    label: first.display_name,
+  };
+}
+
+export async function fetchRoute(
+  origin: Coordinates,
+  destination: Coordinates
+): Promise<RouteInfo> {
+  const coordsPath = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`;
+  const params = new URLSearchParams({
+    overview: "full",
+    geometries: "geojson",
+    steps: "false",
+  });
+
+  const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
+  if (!response.ok) {
+    throw new Error(`Route request failed (${response.status})`);
+  }
+
+  const json = await response.json();
+  if (json.code !== "Ok" || !json.routes?.[0]) {
+    throw new Error("No route found between those locations.");
+  }
+
+  const route = json.routes[0];
+  const coordinates: Coordinates[] = route.geometry.coordinates.map(
+    ([lon, lat]: [number, number]) => ({ latitude: lat, longitude: lon })
+  );
+
+  return {
+    coordinates,
+    distanceKm: route.distance / 1000,
+    durationMin: route.duration / 60,
+  };
+}

@@ -2,6 +2,7 @@ import { ChargerStation } from "../types";
 
 export type RootTabParamList = {
   Map: undefined;
+  Trip: undefined;
   Chargers: undefined;
   Favorites: undefined;
 };
