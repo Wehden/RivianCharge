@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
+import { OsmTileLayer } from "../components/OsmTileLayer";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { useTripPlanner } from "../hooks/useTripPlanner";
@@ -35,7 +36,8 @@ export function TripScreen() {
 
       {plan ? (
         <>
-          <MapView ref={mapRef} style={styles.map}>
+          <MapView ref={mapRef} style={styles.map} mapType="none">
+            <OsmTileLayer />
             <Polyline
               coordinates={plan.route.coordinates}
               strokeColor="#0B3B36"

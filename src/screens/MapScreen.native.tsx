@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import MapView, { Callout, Marker, Region } from "react-native-maps";
 import { FilterBar } from "../components/FilterBar";
+import { OsmTileLayer } from "../components/OsmTileLayer";
 import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
@@ -100,12 +101,15 @@ export function MapScreen() {
       <MapView
         style={styles.map}
         initialRegion={region}
+        mapType="none"
         showsUserLocation
         showsMyLocationButton
         onRegionChangeComplete={(r: Region) =>
           loadForRegion({ latitude: r.latitude, longitude: r.longitude })
         }
       >
+        <OsmTileLayer />
+
         {visibleChargers.map((station) => (
           <Marker
             key={`charger-${station.id}`}

@@ -53,27 +53,35 @@ cp .env.example .env
 # edit .env and set EXPO_PUBLIC_OCM_API_KEY
 ```
 
-### A note on the trip planner's free APIs
+### A note on this app's free OpenStreetMap-based APIs
 
-Geocoding (Nominatim) and routing (OSRM) both use OpenStreetMap's shared
-public demo servers, which are fine for light/personal use but explicitly
-not meant for production traffic - no uptime guarantee, and usage limits
-apply. Swap in a self-hosted or paid instance (`src/api/routing.ts`) before
+Geocoding (Nominatim), routing (OSRM), and the map's own tiles
+(tile.openstreetmap.org, via `src/components/OsmTileLayer.tsx`) all use
+OpenStreetMap's shared public servers, which are fine for light/personal
+use but explicitly not meant for production traffic - no uptime guarantee,
+and usage limits apply. Swap in a self-hosted or paid instance before
 shipping this to real users.
 
-### Maps on Android/iOS production builds
+### Why the map doesn't use Google/Apple Maps
 
-`react-native-maps` works in Expo Go with no setup. For a standalone build
-you'll need a Google Maps API key for Android (and optionally iOS) - see
-[the Expo docs](https://docs.expo.dev/versions/latest/sdk/map-view/) and add
-it via the `react-native-maps` config plugin in `app.json`.
+The native map view is deliberately set to `mapType="none"` with an
+OpenStreetMap tile overlay instead of Google Maps (Android) / Apple Maps
+(iOS). Google Maps on Android requires an API key tied to a Google Cloud
+**billing account** (even to stay within the free tier) - without one, the
+map renders solid black in Expo Go. Using OSM tiles avoids that requirement
+entirely, at the cost of Google's map styling/imagery. If you'd rather use
+Google Maps, drop the `mapType`/`<OsmTileLayer />` overrides in
+`MapScreen.native.tsx` and `TripScreen.native.tsx`, get a key at
+[console.cloud.google.com](https://console.cloud.google.com), and add it
+via the `react-native-maps` config plugin in `app.json` - see
+[the Expo docs](https://docs.expo.dev/versions/latest/sdk/map-view/).
 
 ## Project structure
 
 ```
 src/
   api/            Open Charge Map, Wikipedia, and routing (OSRM/Nominatim) clients
-  components/      Reusable UI (charger cards, connector badges, filters, trip form)
+  components/      Reusable UI (charger cards, connector badges, filters, trip form, OSM map tiles)
   constants/       Rivian connector-compatibility data, per-model specs
   context/         Favorites, units, and vehicle selection (AsyncStorage-backed)
   hooks/           Location, trip planning
