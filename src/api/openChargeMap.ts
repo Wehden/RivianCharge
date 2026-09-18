@@ -3,9 +3,9 @@ import { CONNECTOR_LABELS } from "../constants/rivian";
 
 const BASE_URL = "https://api.openchargemap.io/v3";
 
-// Free key from https://openchargemap.org/site/develop/api - raises OCM's
-// rate limit considerably over anonymous requests. Set in a .env file as
-// EXPO_PUBLIC_OCM_API_KEY (see README).
+// Required: OCM now rejects anonymous requests with a 403. Get a free key
+// from https://openchargemap.org/site/develop/api and set it in a .env
+// file as EXPO_PUBLIC_OCM_API_KEY (see README).
 const API_KEY = process.env.EXPO_PUBLIC_OCM_API_KEY;
 
 interface FetchChargersOptions {
@@ -111,6 +111,11 @@ export async function fetchNearbyChargers({
 
   const response = await fetch(`${BASE_URL}/poi/?${params.toString()}`, { headers });
 
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(
+      "Open Charge Map needs an API key. Set EXPO_PUBLIC_OCM_API_KEY in a .env file (see README)."
+    );
+  }
   if (!response.ok) {
     throw new Error(`Open Charge Map request failed (${response.status})`);
   }

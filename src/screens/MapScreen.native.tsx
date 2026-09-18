@@ -48,7 +48,11 @@ export function MapScreen() {
         minPowerKW: USEFUL_DC_FAST_MIN_KW,
       })
         .then(setChargers)
-        .catch(() => setLoadError("Couldn't load chargers. Pull down to retry."))
+        .catch((err) =>
+          setLoadError(
+            err instanceof Error ? err.message : "Couldn't load chargers. Pull down to retry."
+          )
+        )
         .finally(() => setIsLoadingChargers(false));
 
       if (showSightseeing) {
@@ -98,7 +102,9 @@ export function MapScreen() {
         initialRegion={region}
         showsUserLocation
         showsMyLocationButton
-        onRegionChangeComplete={(r) => loadForRegion({ latitude: r.latitude, longitude: r.longitude })}
+        onRegionChangeComplete={(r: Region) =>
+          loadForRegion({ latitude: r.latitude, longitude: r.longitude })
+        }
       >
         {visibleChargers.map((station) => (
           <Marker

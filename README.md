@@ -31,10 +31,10 @@ npm run start   # then press i / a / w, or scan the QR code with Expo Go
 Works out of the box in [Expo Go](https://expo.dev/go) - no native build
 required for development.
 
-### Optional: Open Charge Map API key
+### Required: Open Charge Map API key
 
-The app works anonymously, but Open Charge Map rate-limits anonymous
-requests much more aggressively than keyed ones. Get a free key at
+Open Charge Map now rejects anonymous requests (`403`) - a key is required
+for the charger map/list to load at all. Get a free one at
 https://openchargemap.org/site/develop/api, then:
 
 ```bash

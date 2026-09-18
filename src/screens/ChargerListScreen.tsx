@@ -36,7 +36,9 @@ export function ChargerListScreen() {
         result.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
         setChargers(result);
       })
-      .catch(() => setError("Couldn't load chargers. Pull down to retry."))
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Couldn't load chargers. Pull down to retry.")
+      )
       .finally(() => setIsLoading(false));
   }, [coords]);
 
