@@ -44,6 +44,12 @@ npm run start   # then press i / a / w, or scan the QR code with Expo Go
 Works out of the box in [Expo Go](https://expo.dev/go) - no native build
 required for development.
 
+The launch splash screen (`expo-splash-screen`, configured in `app.json`)
+is the one piece of native config that doesn't preview in Expo Go - it
+always shows the app icon while loading there instead, regardless of this
+config. You'll only see the actual splash (brand-green background, bolt
+mark) in a real standalone/preview build via `eas build`.
+
 ### Required: Open Charge Map API key
 
 Open Charge Map now rejects anonymous requests (`403`) - a key is required
