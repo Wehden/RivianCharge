@@ -9,8 +9,8 @@ import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, SightseeingSpot } from "../types";
-import { R2_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
-import { isR2DCFastCompatible } from "../utils/chargerCompat";
+import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
+import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -44,7 +44,7 @@ export function MapScreen() {
       fetchNearbyChargers({
         center,
         distanceKm: 40,
-        connectionTypeIds: R2_DC_FAST_CONNECTOR_IDS,
+        connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
         minPowerKW: USEFUL_DC_FAST_MIN_KW,
       })
         .then(setChargers)
@@ -73,7 +73,7 @@ export function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!region, showSightseeing]);
 
-  const visibleChargers = dcFastOnly ? chargers.filter(isR2DCFastCompatible) : chargers;
+  const visibleChargers = dcFastOnly ? chargers.filter(isRivianDCFastCompatible) : chargers;
 
   if (!region) {
     return (
@@ -110,7 +110,7 @@ export function MapScreen() {
           <Marker
             key={`charger-${station.id}`}
             coordinate={{ latitude: station.latitude, longitude: station.longitude }}
-            pinColor={isR2DCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
+            pinColor={isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
             onCalloutPress={() => navigation.navigate("ChargerDetail", { station })}
           >
             <Callout>

@@ -2,8 +2,10 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChargerStation } from "../types";
 import { useUnits } from "../context/UnitsContext";
+import { useVehicle } from "../context/VehicleContext";
+import { VEHICLE_LABELS } from "../constants/rivian";
 import { formatDistanceKm, formatPowerKW } from "../utils/format";
-import { bestR2PowerKW, isR2DCFastCompatible } from "../utils/chargerCompat";
+import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 export function ChargerCard({
   station,
@@ -13,8 +15,10 @@ export function ChargerCard({
   onPress: () => void;
 }) {
   const { unit } = useUnits();
-  const compatible = isR2DCFastCompatible(station);
-  const power = bestR2PowerKW(station);
+  const { vehicle } = useVehicle();
+  const vehicleLabel = VEHICLE_LABELS[vehicle];
+  const compatible = isRivianDCFastCompatible(station);
+  const power = bestRivianPowerKW(station);
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -44,7 +48,9 @@ export function ChargerCard({
           ]}
         >
           <Text style={styles.compatPillText}>
-            {compatible ? `R2 fast charge · ${formatPowerKW(power)}` : "No DC fast for R2"}
+            {compatible
+              ? `${vehicleLabel} fast charge · ${formatPowerKW(power)}`
+              : `No DC fast for ${vehicleLabel}`}
           </Text>
         </View>
       </View>

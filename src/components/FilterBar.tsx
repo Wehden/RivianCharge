@@ -1,5 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { VEHICLE_LABELS } from "../constants/rivian";
+import { useVehicle } from "../context/VehicleContext";
 
 interface FilterBarProps {
   dcFastOnly: boolean;
@@ -14,9 +16,14 @@ export function FilterBar({
   showSightseeing,
   onToggleSightseeing,
 }: FilterBarProps) {
+  const { vehicle } = useVehicle();
   return (
     <View style={styles.row}>
-      <Chip label="R2 fast charge only" active={dcFastOnly} onPress={onToggleDcFastOnly} />
+      <Chip
+        label={`${VEHICLE_LABELS[vehicle]} fast charge only`}
+        active={dcFastOnly}
+        onPress={onToggleDcFastOnly}
+      />
       <Chip
         label="Sightseeing spots"
         active={showSightseeing}

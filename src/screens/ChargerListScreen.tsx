@@ -8,8 +8,8 @@ import { fetchNearbyChargers } from "../api/openChargeMap";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation } from "../types";
-import { R2_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
-import { isR2DCFastCompatible } from "../utils/chargerCompat";
+import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
+import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -29,7 +29,7 @@ export function ChargerListScreen() {
     fetchNearbyChargers({
       center: coords,
       distanceKm: 60,
-      connectionTypeIds: R2_DC_FAST_CONNECTOR_IDS,
+      connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
       minPowerKW: USEFUL_DC_FAST_MIN_KW,
     })
       .then((result) => {
@@ -46,7 +46,7 @@ export function ChargerListScreen() {
     load();
   }, [load]);
 
-  const visibleChargers = dcFastOnly ? chargers.filter(isR2DCFastCompatible) : chargers;
+  const visibleChargers = dcFastOnly ? chargers.filter(isRivianDCFastCompatible) : chargers;
 
   return (
     <View style={styles.container}>

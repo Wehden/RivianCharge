@@ -4,7 +4,7 @@ import MapView, { Marker, Polyline } from "react-native-maps";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { useTripPlanner } from "../hooks/useTripPlanner";
-import { isR2DCFastCompatible } from "../utils/chargerCompat";
+import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 export function TripScreen() {
   const { fromText, setFromText, toText, setToText, isPlanning, error, plan, planTrip } =
@@ -45,7 +45,7 @@ export function TripScreen() {
               <Marker
                 key={`stop-${station.id}`}
                 coordinate={{ latitude: station.latitude, longitude: station.longitude }}
-                pinColor={isR2DCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
+                pinColor={isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0"}
                 title={station.title}
                 description={station.operatorTitle ?? undefined}
               />

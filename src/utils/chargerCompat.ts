@@ -1,18 +1,18 @@
 import { ChargerStation, Connection } from "../types";
-import { R2_DC_FAST_CONNECTOR_IDS } from "../constants/rivian";
+import { RIVIAN_DC_FAST_CONNECTOR_IDS } from "../constants/rivian";
 
-export function getR2CompatibleConnections(station: ChargerStation): Connection[] {
+export function getRivianCompatibleConnections(station: ChargerStation): Connection[] {
   return station.connections.filter((c) =>
-    R2_DC_FAST_CONNECTOR_IDS.includes(c.connectionTypeId)
+    RIVIAN_DC_FAST_CONNECTOR_IDS.includes(c.connectionTypeId)
   );
 }
 
-export function isR2DCFastCompatible(station: ChargerStation): boolean {
-  return getR2CompatibleConnections(station).length > 0;
+export function isRivianDCFastCompatible(station: ChargerStation): boolean {
+  return getRivianCompatibleConnections(station).length > 0;
 }
 
-export function bestR2PowerKW(station: ChargerStation): number | null {
-  const compatible = getR2CompatibleConnections(station);
+export function bestRivianPowerKW(station: ChargerStation): number | null {
+  const compatible = getRivianCompatibleConnections(station);
   const powers = compatible.map((c) => c.powerKW).filter((p): p is number => p != null);
   if (powers.length === 0) return null;
   return Math.max(...powers);

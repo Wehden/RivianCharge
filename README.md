@@ -1,22 +1,28 @@
 # Rivian.Charge
 
-A road-trip companion for the Rivian R2: find EV chargers the R2 can actually
-use, and discover sightseeing stops nearby so a charging break doubles as a
-detour.
+A road-trip companion for the Rivian R1T, R1S, and R2: find EV chargers your
+Rivian can actually use, and discover sightseeing stops nearby so a charging
+break doubles as a detour.
 
 ## Features
 
 - **Map & list of chargers** near you or wherever you pan the map, pulled
   from [Open Charge Map](https://openchargemap.org).
-- **R2 compatibility filter** - highlights chargers with a CCS1 port (the
-  R2's native DC fast-charge connector) or NACS/Tesla Supercharger stalls
-  (usable via Rivian's NACS adapter), and can hide everything else.
+- **Rivian compatibility filter** - highlights chargers with a CCS1 port
+  (the native DC fast-charge connector on every current/announced Rivian
+  model) or NACS/Tesla Supercharger stalls (usable via Rivian's NACS
+  adapter), and can hide everything else.
+- **Vehicle setting** (R1T / R1S / R2, in Settings) - personalizes labels
+  and shows your model's estimated max DC charge rate. Compatibility itself
+  doesn't change between models since they all share the same charge port
+  and adapter.
 - **Sightseeing spots** near any charger, pulled from Wikipedia's GeoSearch
   API, with a thumbnail, short description, and a link to read more.
 - **Trip planner**: enter a start and destination, and it routes you
   (via [OSRM](https://project-osrm.org)), then surfaces the strongest
-  R2-compatible chargers and sightseeing spots along the way - not just
-  near a single point.
+  compatible chargers and sightseeing spots along the way - not just near
+  a single point.
+- **Units setting** (metric/imperial, in Settings), applied throughout.
 - **Favorites**, saved on-device, for chargers you want to find again.
 
 ## Tech stack
@@ -68,8 +74,8 @@ it via the `react-native-maps` config plugin in `app.json`.
 src/
   api/            Open Charge Map, Wikipedia, and routing (OSRM/Nominatim) clients
   components/      Reusable UI (charger cards, connector badges, filters, trip form)
-  constants/       R2 connector-compatibility data
-  context/         Favorites (AsyncStorage-backed)
+  constants/       Rivian connector-compatibility data, per-model specs
+  context/         Favorites, units, and vehicle selection (AsyncStorage-backed)
   hooks/           Location, trip planning
   navigation/      React Navigation setup
   screens/         Map, Trip, Charger list, Charger detail, Favorites
@@ -77,10 +83,12 @@ src/
   utils/           Formatting, distance, compatibility, route-sampling helpers
 ```
 
-## A note on R2 charging specs
+## A note on Rivian charging specs
 
-Rivian has not published final, locked charging specs for the R2 as of this
-writing. `src/constants/rivian.ts` documents the connector types the app
-treats as R2-compatible (CCS1 native, NACS via Rivian's adapter) and keeps
-estimated peak charge rates in one place so they're easy to update once
-Rivian confirms production numbers.
+`src/constants/rivian.ts` documents the connector types the app treats as
+compatible (CCS1 native, NACS via Rivian's adapter - identical across R1T,
+R1S, and R2) and keeps each model's estimated peak DC charge rate in one
+place. R1T/R1S figures are approximate based on Rivian's published specs,
+which have shifted across model years; R2's are manufacturer-estimated
+since it hasn't launched yet. Update these once current spec sheets are
+confirmed.

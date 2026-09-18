@@ -1,14 +1,14 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Connection } from "../types";
-import { R2_DC_FAST_CONNECTOR_IDS } from "../constants/rivian";
+import { RIVIAN_DC_FAST_CONNECTOR_IDS } from "../constants/rivian";
 import { formatPowerKW } from "../utils/format";
 
 export function ConnectorBadge({ connection }: { connection: Connection }) {
-  const isR2Compatible = R2_DC_FAST_CONNECTOR_IDS.includes(connection.connectionTypeId);
+  const isCompatible = RIVIAN_DC_FAST_CONNECTOR_IDS.includes(connection.connectionTypeId);
 
   return (
-    <View style={[styles.badge, isR2Compatible ? styles.compatible : styles.other]}>
+    <View style={[styles.badge, isCompatible ? styles.compatible : styles.other]}>
       <Text style={styles.title}>{connection.connectionTypeTitle}</Text>
       <Text style={styles.power}>{formatPowerKW(connection.powerKW)}</Text>
       {connection.quantity ? (

@@ -1,21 +1,33 @@
+export type RivianModel = "r1t" | "r1s" | "r2";
+
+export const RIVIAN_MODELS: RivianModel[] = ["r1t", "r1s", "r2"];
+
+export const VEHICLE_LABELS: Record<RivianModel, string> = {
+  r1t: "R1T",
+  r1s: "R1S",
+  r2: "R2",
+};
+
 // Open Charge Map ConnectionTypeID values, confirmed against OCM's own
 // reference data (openchargemap/ocm-app: src/assets/data/CoreReferenceData.json).
 export const CONNECTOR_IDS = {
-  CCS1: 32, // "CCS (Type 1)" - the R2's native DC fast charge port in North America
-  NACS: 27, // "NACS / Tesla Supercharger" - usable via the Rivian NACS adapter
+  CCS1: 32, // "CCS (Type 1)" - Rivian's native DC fast charge port in North America (R1T/R1S/R2 all use it)
+  NACS: 27, // "NACS / Tesla Supercharger" - usable via Rivian's NACS adapter, sold for both R1 and R2
   J1772: 1, // "Type 1 (J1772)" - AC Level 2, usable via the CCS1 port
 } as const;
 
-// DC fast chargers the R2 can use natively (CCS1) or via Rivian's official
-// NACS adapter. This is the primary compatibility filter for the app.
-export const R2_DC_FAST_CONNECTOR_IDS: number[] = [CONNECTOR_IDS.CCS1, CONNECTOR_IDS.NACS];
+// DC fast chargers every current/announced Rivian model can use: natively
+// via CCS1, or via Rivian's official NACS adapter. R1T, R1S, and R2 all
+// share this same charge port and adapter strategy, so this filter doesn't
+// need to vary by model. This is the primary compatibility filter for the app.
+export const RIVIAN_DC_FAST_CONNECTOR_IDS: number[] = [CONNECTOR_IDS.CCS1, CONNECTOR_IDS.NACS];
 
 // Also usable for AC destination/overnight charging via the CCS1 port.
-export const R2_AC_CONNECTOR_IDS: number[] = [CONNECTOR_IDS.J1772];
+export const RIVIAN_AC_CONNECTOR_IDS: number[] = [CONNECTOR_IDS.J1772];
 
-export const R2_ALL_COMPATIBLE_CONNECTOR_IDS = [
-  ...R2_DC_FAST_CONNECTOR_IDS,
-  ...R2_AC_CONNECTOR_IDS,
+export const RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS = [
+  ...RIVIAN_DC_FAST_CONNECTOR_IDS,
+  ...RIVIAN_AC_CONNECTOR_IDS,
 ];
 
 export const CONNECTOR_LABELS: Record<number, string> = {
@@ -24,15 +36,19 @@ export const CONNECTOR_LABELS: Record<number, string> = {
   [CONNECTOR_IDS.J1772]: "J1772 (L2)",
 };
 
-// Rivian has not published final, locked R2 charging specs as of this
-// writing. These are manufacturer-estimated figures for reference only -
-// treat as approximate and update once Rivian confirms production specs.
-export const R2_ESTIMATED_PEAK_DC_KW = {
-  standardPack: 140,
-  largePack: 180,
-  maxPack: 220,
-} as const;
+// Manufacturer-published (R1T/R1S) or manufacturer-estimated (R2, not yet
+// in production) peak DC fast charge rates by pack size. Treat as
+// approximate - Rivian has revised these across model years, and R2's are
+// not locked yet. Update once current spec sheets are confirmed.
+export const RIVIAN_ESTIMATED_PEAK_DC_KW: Record<
+  RivianModel,
+  { standardPack?: number; largePack?: number; maxPack: number }
+> = {
+  r1t: { standardPack: 170, largePack: 210, maxPack: 220 },
+  r1s: { standardPack: 170, largePack: 210, maxPack: 220 },
+  r2: { standardPack: 140, largePack: 180, maxPack: 220 },
+};
 
 // Below this, a DC "fast" charger is slow enough that it's not worth a
-// road-trip stop for the R2 - useful as a default list/map filter threshold.
+// road-trip stop - useful as a default list/map filter threshold.
 export const USEFUL_DC_FAST_MIN_KW = 50;

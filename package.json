@@ -1,7 +1,7 @@
 {
   "name": "rivian-charge",
   "version": "1.0.0",
-  "description": "Find EV chargers compatible with the Rivian R2, with nearby sightseeing stops for road trips.",
+  "description": "Find EV chargers compatible with the Rivian R1T, R1S, and R2, with nearby sightseeing stops for road trips.",
   "main": "index.ts",
   "dependencies": {
     "@expo/metro-runtime": "~57.0.15",

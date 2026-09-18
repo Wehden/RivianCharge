@@ -1,12 +1,34 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useUnits } from "../context/UnitsContext";
+import { useVehicle } from "../context/VehicleContext";
+import { RIVIAN_ESTIMATED_PEAK_DC_KW, RIVIAN_MODELS, VEHICLE_LABELS } from "../constants/rivian";
 
 export function SettingsScreen() {
   const { unit, setUnit } = useUnits();
+  const { vehicle, setVehicle } = useVehicle();
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
+      <Text style={styles.sectionTitle}>Vehicle</Text>
+      <View style={styles.optionGroup}>
+        {RIVIAN_MODELS.map((model) => (
+          <Option
+            key={model}
+            label={VEHICLE_LABELS[model]}
+            description={`Up to ~${RIVIAN_ESTIMATED_PEAK_DC_KW[model].maxPack} kW DC fast charging (est., Max pack)`}
+            selected={vehicle === model}
+            onPress={() => setVehicle(model)}
+          />
+        ))}
+      </View>
+      <Text style={styles.hint}>
+        R1T, R1S, and R2 all use the same CCS1 charge port and Rivian's NACS
+        adapter, so this doesn't change which chargers show up - just which
+        vehicle the app refers to in labels, and the estimated max charge
+        rate shown above.
+      </Text>
+
       <Text style={styles.sectionTitle}>Units</Text>
       <View style={styles.optionGroup}>
         <Option
@@ -22,7 +44,7 @@ export function SettingsScreen() {
           onPress={() => setUnit("imperial")}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -59,6 +81,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionGroup: { paddingHorizontal: 16, gap: 8 },
+  hint: { fontSize: 12, color: "#6A6A6A", paddingHorizontal: 16, marginTop: 10 },
   option: {
     flexDirection: "row",
     justifyContent: "space-between",

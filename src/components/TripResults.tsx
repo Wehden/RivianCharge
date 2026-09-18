@@ -6,6 +6,8 @@ import { ChargerCard } from "./ChargerCard";
 import { SightseeingCard } from "./SightseeingCard";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, SightseeingSpot } from "../types";
+import { VEHICLE_LABELS } from "../constants/rivian";
+import { useVehicle } from "../context/VehicleContext";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -17,6 +19,8 @@ export function TripResults({
   sightseeing: SightseeingSpot[];
 }) {
   const navigation = useNavigation<Nav>();
+  const { vehicle } = useVehicle();
+  const vehicleLabel = VEHICLE_LABELS[vehicle];
 
   return (
     <View>
@@ -24,7 +28,9 @@ export function TripResults({
         Charging stops along the way ({stops.length})
       </Text>
       {stops.length === 0 ? (
-        <Text style={styles.emptyText}>No R2-compatible fast chargers found along this route.</Text>
+        <Text style={styles.emptyText}>
+          No {vehicleLabel}-compatible fast chargers found along this route.
+        </Text>
       ) : (
         stops.map((station) => (
           <ChargerCard

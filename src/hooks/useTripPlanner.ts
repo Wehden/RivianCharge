@@ -2,8 +2,8 @@ import { useCallback, useState } from "react";
 import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchRoute, geocodeLocation } from "../api/routing";
 import { fetchNearbySightseeing } from "../api/wikipedia";
-import { R2_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
-import { bestR2PowerKW, isR2DCFastCompatible } from "../utils/chargerCompat";
+import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
+import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { haversineDistanceKm } from "../utils/distance";
 import { pickSampleIntervalKm, sampleRouteAtInterval } from "../utils/routeSampling";
 import { ChargerStation, Coordinates, RouteInfo, SightseeingSpot } from "../types";
@@ -71,14 +71,14 @@ export function useTripPlanner() {
           fetchNearbyChargers({
             center,
             distanceKm: searchRadiusKm,
-            connectionTypeIds: R2_DC_FAST_CONNECTOR_IDS,
+            connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
             minPowerKW: USEFUL_DC_FAST_MIN_KW,
             maxResults: 25,
           })
             .then((stations) =>
               stations
-                .filter(isR2DCFastCompatible)
-                .sort((a, b) => (bestR2PowerKW(b) ?? 0) - (bestR2PowerKW(a) ?? 0))
+                .filter(isRivianDCFastCompatible)
+                .sort((a, b) => (bestRivianPowerKW(b) ?? 0) - (bestRivianPowerKW(a) ?? 0))
                 .slice(0, MAX_STOPS_PER_SAMPLE)
             )
             .catch(() => [] as ChargerStation[])
