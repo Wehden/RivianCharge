@@ -36,6 +36,15 @@ export const CONNECTOR_LABELS: Record<number, string> = {
   [CONNECTOR_IDS.J1772]: "J1772 (L2)",
 };
 
+// Connector types exposed in the adapter-type filter UI, with a short label
+// that fits a filter chip (CONNECTOR_LABELS' versions are more verbose,
+// meant for the connector badges on a charger's detail screen).
+export const FILTERABLE_CONNECTOR_TYPES: { id: number; label: string }[] = [
+  { id: CONNECTOR_IDS.CCS1, label: "CCS1" },
+  { id: CONNECTOR_IDS.NACS, label: "NACS" },
+  { id: CONNECTOR_IDS.J1772, label: "L2" },
+];
+
 // Manufacturer-published (R1T/R1S) or manufacturer-estimated (R2, not yet
 // in production) peak DC fast charge rates by pack size. Treat as
 // approximate - Rivian has revised these across model years, and R2's are

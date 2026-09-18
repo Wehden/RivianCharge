@@ -9,7 +9,12 @@ import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, Coordinates, SightseeingSpot } from "../types";
-import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
+import {
+  CONNECTOR_IDS,
+  RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS,
+  RIVIAN_DC_FAST_CONNECTOR_IDS,
+  USEFUL_DC_FAST_MIN_KW,
+} from "../constants/rivian";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -20,26 +25,44 @@ export function MapScreen() {
   const mapRef = useRef<LeafletMapHandle>(null);
 
   const [center, setCenter] = useState<Coordinates | null>(null);
+  const [searchCenter, setSearchCenter] = useState<Coordinates | null>(null);
   const [chargers, setChargers] = useState<ChargerStation[]>([]);
   const [spots, setSpots] = useState<SightseeingSpot[]>([]);
-  const [dcFastOnly, setDcFastOnly] = useState(true);
+  const [selectedConnectorIds, setSelectedConnectorIds] = useState<number[]>([
+    ...RIVIAN_DC_FAST_CONNECTOR_IDS,
+  ]);
   const [showSightseeing, setShowSightseeing] = useState(false);
   const [isLoadingChargers, setIsLoadingChargers] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (coords && !center) setCenter(coords);
+    if (coords && !center) {
+      setCenter(coords);
+      setSearchCenter(coords);
+    }
   }, [coords, center]);
 
-  const loadForRegion = useCallback(
+  const load = useCallback(
     (region: Coordinates) => {
       setIsLoadingChargers(true);
       setLoadError(null);
+
+      // Fetching exactly the selected connector type(s) (rather than
+      // everything, filtered client-side) matters here: L2 destination
+      // chargers are dense enough in some areas that they'd crowd DC fast
+      // chargers out of the result cap otherwise.
+      const connectorIds =
+        selectedConnectorIds.length > 0 ? selectedConnectorIds : RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS;
+      const minPowerKW =
+        selectedConnectorIds.length > 0 && !selectedConnectorIds.includes(CONNECTOR_IDS.J1772)
+          ? USEFUL_DC_FAST_MIN_KW
+          : undefined;
+
       fetchNearbyChargers({
         center: region,
         distanceKm: 40,
-        connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
-        minPowerKW: USEFUL_DC_FAST_MIN_KW,
+        connectionTypeIds: connectorIds,
+        minPowerKW,
       })
         .then(setChargers)
         .catch((err) =>
@@ -55,20 +78,17 @@ export function MapScreen() {
           .catch(() => {});
       }
     },
-    [showSightseeing]
+    [selectedConnectorIds, showSightseeing]
   );
 
   useEffect(() => {
-    if (center) loadForRegion(center);
-    // Only reload automatically once we have an initial center; further
-    // reloads happen on user map movement (onRegionChange) or filter toggles.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!center, showSightseeing]);
-
-  const visibleChargers = dcFastOnly ? chargers.filter(isRivianDCFastCompatible) : chargers;
+    if (searchCenter) load(searchCenter);
+    // `load` already depends on selectedConnectorIds/showSightseeing, so it
+    // re-runs on filter toggles even without the map re-panning.
+  }, [searchCenter, load]);
 
   const markers: LeafletMarkerData[] = useMemo(() => {
-    const chargerMarkers: LeafletMarkerData[] = visibleChargers.map((station) => ({
+    const chargerMarkers: LeafletMarkerData[] = chargers.map((station) => ({
       id: `charger-${station.id}`,
       latitude: station.latitude,
       longitude: station.longitude,
@@ -88,13 +108,13 @@ export function MapScreen() {
         }))
       : [];
     return [...chargerMarkers, ...spotMarkers];
-  }, [visibleChargers, showSightseeing, spots]);
+  }, [chargers, showSightseeing, spots]);
 
   const stationsById = useMemo(() => {
     const map = new Map<number, ChargerStation>();
-    visibleChargers.forEach((s) => map.set(s.id, s));
+    chargers.forEach((s) => map.set(s.id, s));
     return map;
-  }, [visibleChargers]);
+  }, [chargers]);
 
   const handleMarkerPress = useCallback(
     (id: string) => {
@@ -105,6 +125,12 @@ export function MapScreen() {
     },
     [stationsById, navigation]
   );
+
+  const toggleConnector = (id: number) => {
+    setSelectedConnectorIds((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+    );
+  };
 
   if (!center) {
     return (
@@ -120,8 +146,8 @@ export function MapScreen() {
   return (
     <View style={styles.container}>
       <FilterBar
-        dcFastOnly={dcFastOnly}
-        onToggleDcFastOnly={() => setDcFastOnly((v) => !v)}
+        selectedConnectorIds={selectedConnectorIds}
+        onToggleConnector={toggleConnector}
         showSightseeing={showSightseeing}
         onToggleSightseeing={() => setShowSightseeing((v) => !v)}
       />
@@ -136,7 +162,7 @@ export function MapScreen() {
           userLocation={coords}
           markers={markers}
           onMarkerPress={handleMarkerPress}
-          onRegionChange={loadForRegion}
+          onRegionChange={setSearchCenter}
         />
 
         {coords ? (

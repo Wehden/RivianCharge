@@ -1,34 +1,40 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { VEHICLE_LABELS } from "../constants/rivian";
-import { useVehicle } from "../context/VehicleContext";
+import { FILTERABLE_CONNECTOR_TYPES } from "../constants/rivian";
 
 interface FilterBarProps {
-  dcFastOnly: boolean;
-  onToggleDcFastOnly: () => void;
+  selectedConnectorIds: number[];
+  onToggleConnector: (id: number) => void;
   showSightseeing: boolean;
   onToggleSightseeing: () => void;
 }
 
 export function FilterBar({
-  dcFastOnly,
-  onToggleDcFastOnly,
+  selectedConnectorIds,
+  onToggleConnector,
   showSightseeing,
   onToggleSightseeing,
 }: FilterBarProps) {
-  const { vehicle } = useVehicle();
   return (
-    <View style={styles.row}>
-      <Chip
-        label={`${VEHICLE_LABELS[vehicle]} fast charge only`}
-        active={dcFastOnly}
-        onPress={onToggleDcFastOnly}
-      />
-      <Chip
-        label="Sightseeing spots"
-        active={showSightseeing}
-        onPress={onToggleSightseeing}
-      />
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <Text style={styles.rowLabel}>Adapter</Text>
+        {FILTERABLE_CONNECTOR_TYPES.map((type) => (
+          <Chip
+            key={type.id}
+            label={type.label}
+            active={selectedConnectorIds.includes(type.id)}
+            onPress={() => onToggleConnector(type.id)}
+          />
+        ))}
+      </View>
+      <View style={styles.row}>
+        <Chip
+          label="Sightseeing spots"
+          active={showSightseeing}
+          onPress={onToggleSightseeing}
+        />
+      </View>
     </View>
   );
 }
@@ -53,7 +59,9 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
+  container: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 6 },
+  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
+  rowLabel: { fontSize: 12, color: "#6A6A6A", fontWeight: "600", marginRight: 2 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
   chipActive: { backgroundColor: "#0B3B36", borderColor: "#0B3B36" },
   chipInactive: { backgroundColor: "#FFFFFF", borderColor: "#D0D0D0" },

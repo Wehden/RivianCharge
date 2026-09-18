@@ -40,8 +40,6 @@ export interface Coordinates {
   longitude: number;
 }
 
-export type ConnectorFilter = "all" | "dcFastOnly";
-
 export interface GeocodeResult {
   latitude: number;
   longitude: number;

@@ -8,10 +8,10 @@ break doubles as a detour.
 
 - **Map & list of chargers** near you or wherever you pan the map, pulled
   from [Open Charge Map](https://openchargemap.org).
-- **Rivian compatibility filter** - highlights chargers with a CCS1 port
-  (the native DC fast-charge connector on every current/announced Rivian
-  model) or NACS/Tesla Supercharger stalls (usable via Rivian's NACS
-  adapter), and can hide everything else.
+- **Adapter-type filter** (Map & Chargers list) - toggle CCS1, NACS
+  (Tesla Supercharger, via Rivian's adapter), and/or J1772 (L2) on or off
+  to only see chargers with the plug you want. Defaults to CCS1 + NACS
+  (DC fast, what every current/announced Rivian model can use).
 - **Vehicle setting** (R1T / R1S / R2, in Settings) - personalizes labels
   and shows your model's estimated max DC charge rate. Compatibility itself
   doesn't change between models since they all share the same charge port
