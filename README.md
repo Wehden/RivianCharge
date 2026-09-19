@@ -14,8 +14,10 @@ break doubles as a detour.
   every current/announced Rivian model, one natively and one via adapter).
 - **Vehicle setting** (R1T / R1S / R2, in Settings) - personalizes labels
   and shows your model's native connector and estimated max DC charge
-  rate. A charger's detail screen then shows whether it's compatible with
-  your vehicle, and whether that's via the native port or an adapter.
+  rate. R1T/R1S also get a **model year** picker (2022-2026), since Rivian
+  switched R1 to a native NACS port starting MY2026 - R2 always has one. A
+  charger's detail screen then shows whether it's compatible with your
+  specific vehicle, and whether that's via the native port or an adapter.
 - **Sightseeing spots** near any charger, pulled from Wikipedia's GeoSearch
   API, with a thumbnail, short description, and a link to read more.
 - **Trip planner**: enter a start and destination, and it routes you
@@ -111,13 +113,14 @@ src/
 
 `src/constants/rivian.ts` documents which connectors the app treats as
 compatible (CCS1 and NACS - both work on every model, just one is native
-and the other needs Rivian's adapter) and which one is native per model
-(`NATIVE_CONNECTOR_ID`). Rivian's charge-port strategy flipped for the 2026
-model year: R2 launches with native NACS (CCS1 via adapter), the reverse
-of pre-2026 R1T/R1S (native CCS1, NACS via adapter) - and Rivian has said
-MY2026 R1T/R1S switch to native NACS too, which this app doesn't account
-for since it doesn't ask for model year. It also keeps each model's
-estimated peak DC charge rate in one place; R1T/R1S figures are
-approximate based on Rivian's published specs, which have shifted across
-model years, and R2's are manufacturer-estimated since it hasn't launched
-yet. Update these once current spec sheets are confirmed.
+and the other needs Rivian's adapter) and which one is native for a given
+model + model year (`getNativeConnectorId`). Rivian's charge-port strategy
+flipped for the 2026 model year: R2 (a single generation) and MY2026+
+R1T/R1S have a native NACS port (CCS1 via adapter); earlier R1T/R1S have a
+native CCS1 port instead (NACS via adapter) - which is why R1T/R1S get a
+model year picker in Settings (`NACS_NATIVE_MODEL_YEAR`, `R1_MODEL_YEARS`)
+but R2 doesn't. It also keeps each model's estimated peak DC charge rate
+in one place; R1T/R1S figures are approximate based on Rivian's published
+specs, which have shifted across model years, and R2's are
+manufacturer-estimated since it hasn't launched yet. Update these once
+current spec sheets are confirmed.

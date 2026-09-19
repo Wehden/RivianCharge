@@ -16,17 +16,21 @@ export const CONNECTOR_IDS = {
   J1772: 1, // "Type 1 (J1772)" - AC Level 2, usable via either DC port above
 } as const;
 
-// Rivian's charge-port strategy changed for the 2026 model year: R2 launches
-// with a native NACS port (CCS1 usable via Rivian's Combo CCS1 adapter) -
-// the reverse of pre-MY2026 R1T/R1S, which have a native CCS1 port (NACS
-// usable via Rivian's NACS adapter). Rivian has also said MY2026 R1T/R1S
-// switch to native NACS too, but this app doesn't ask for model year, so
-// R1T/R1S here assume the common pre-2026 CCS1-native configuration.
-export const NATIVE_CONNECTOR_ID: Record<RivianModel, number> = {
-  r1t: CONNECTOR_IDS.CCS1,
-  r1s: CONNECTOR_IDS.CCS1,
-  r2: CONNECTOR_IDS.NACS,
-};
+// Rivian's charge-port strategy changed for the 2026 model year: R2 (a
+// single generation, launching in MY2026) and MY2026+ R1T/R1S have a
+// native NACS port (CCS1 usable via Rivian's Combo CCS1 adapter). Earlier
+// R1T/R1S model years have a native CCS1 port instead (NACS usable via
+// Rivian's NACS adapter).
+export const NACS_NATIVE_MODEL_YEAR = 2026;
+
+// R1T/R1S model years the app offers in the Settings year picker. R1
+// deliveries began in 2021, commonly labeled as MY2022.
+export const R1_MODEL_YEARS: number[] = [2022, 2023, 2024, 2025, 2026];
+
+export function getNativeConnectorId(model: RivianModel, modelYear: number): number {
+  if (model === "r2" || modelYear >= NACS_NATIVE_MODEL_YEAR) return CONNECTOR_IDS.NACS;
+  return CONNECTOR_IDS.CCS1;
+}
 
 // DC fast chargers every current/announced Rivian model can use, one way or
 // the other: CCS1 and NACS are both usable on every model - natively on
@@ -43,7 +47,8 @@ export const RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS = [
 ];
 
 // Not vehicle-specific (whether a connector needs an adapter depends on
-// which model - see NATIVE_CONNECTOR_ID), so these stay adapter-agnostic.
+// model + model year - see getNativeConnectorId), so these stay
+// adapter-agnostic.
 export const CONNECTOR_LABELS: Record<number, string> = {
   [CONNECTOR_IDS.CCS1]: "CCS1",
   [CONNECTOR_IDS.NACS]: "NACS",

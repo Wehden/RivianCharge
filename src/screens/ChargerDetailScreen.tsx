@@ -15,7 +15,7 @@ import { SightseeingCard } from "../components/SightseeingCard";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useFavorites } from "../context/FavoritesContext";
 import { useVehicle } from "../context/VehicleContext";
-import { NATIVE_CONNECTOR_ID, VEHICLE_LABELS } from "../constants/rivian";
+import { VEHICLE_LABELS, getNativeConnectorId } from "../constants/rivian";
 import { RootStackParamList } from "../navigation/types";
 import { SightseeingSpot } from "../types";
 import { getRivianCompatibleConnections } from "../utils/chargerCompat";
@@ -26,8 +26,10 @@ type Props = NativeStackScreenProps<RootStackParamList, "ChargerDetail">;
 export function ChargerDetailScreen({ route }: Props) {
   const { station } = route.params;
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { vehicle } = useVehicle();
-  const vehicleLabel = VEHICLE_LABELS[vehicle];
+  const { vehicle, modelYear } = useVehicle();
+  const vehicleLabel =
+    vehicle === "r2" ? "R2" : `${modelYear} ${VEHICLE_LABELS[vehicle]}`;
+  const nativeConnectorId = getNativeConnectorId(vehicle, modelYear);
   const [spots, setSpots] = useState<SightseeingSpot[]>([]);
   const [isLoadingSpots, setIsLoadingSpots] = useState(true);
   const [spotsError, setSpotsError] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export function ChargerDetailScreen({ route }: Props) {
           <Text style={styles.compatBannerSubtitle}>
             {isCompatible
               ? `DC fast charge via ${bestConnection?.connectionTypeTitle} (${
-                  bestConnection?.connectionTypeId === NATIVE_CONNECTOR_ID[vehicle]
+                  bestConnection?.connectionTypeId === nativeConnectorId
                     ? "native"
                     : "adapter needed"
                 }) · up to ${formatPowerKW(bestConnection?.powerKW ?? null)}`

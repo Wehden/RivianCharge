@@ -4,15 +4,17 @@ import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import {
   CONNECTOR_LABELS,
-  NATIVE_CONNECTOR_ID,
+  R1_MODEL_YEARS,
   RIVIAN_ESTIMATED_PEAK_DC_KW,
   RIVIAN_MODELS,
   VEHICLE_LABELS,
+  getNativeConnectorId,
 } from "../constants/rivian";
 
 export function SettingsScreen() {
   const { unit, setUnit } = useUnits();
-  const { vehicle, setVehicle } = useVehicle();
+  const { vehicle, setVehicle, modelYear, setModelYear } = useVehicle();
+  const showYearPicker = vehicle === "r1t" || vehicle === "r1s";
 
   return (
     <ScrollView style={styles.container}>
@@ -22,7 +24,7 @@ export function SettingsScreen() {
           <Option
             key={model}
             label={VEHICLE_LABELS[model]}
-            description={`${CONNECTOR_LABELS[NATIVE_CONNECTOR_ID[model]]} native · up to ~${
+            description={`${CONNECTOR_LABELS[getNativeConnectorId(model, modelYear)]} native · up to ~${
               RIVIAN_ESTIMATED_PEAK_DC_KW[model].maxPack
             } kW DC fast charging (est., Max pack)`}
             selected={vehicle === model}
@@ -30,13 +32,36 @@ export function SettingsScreen() {
           />
         ))}
       </View>
+
+      {showYearPicker ? (
+        <>
+          <Text style={styles.subLabel}>Model year</Text>
+          <View style={styles.yearRow}>
+            {R1_MODEL_YEARS.map((year) => (
+              <Pressable
+                key={year}
+                style={[styles.yearChip, year === modelYear && styles.yearChipActive]}
+                onPress={() => setModelYear(year)}
+              >
+                <Text
+                  style={[styles.yearChipText, year === modelYear && styles.yearChipTextActive]}
+                >
+                  {year}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
+
       <Text style={styles.hint}>
-        R2 has a native NACS port (CCS1 via Rivian's adapter); R1T/R1S
-        (pre-2026 models) have a native CCS1 port (NACS via Rivian's
-        adapter). Either way, both connector types work on every model, so
-        this doesn't change which chargers show up - just which vehicle the
-        app refers to in labels, and the native-vs-adapter info shown for a
-        charger.
+        Rivian switched R1T/R1S to a native NACS port (CCS1 via Rivian's
+        adapter) starting with the 2026 model year - earlier ones have a
+        native CCS1 port instead (NACS via adapter). R2 always has a native
+        NACS port. Either way, both connector types work on every model and
+        year, so none of this changes which chargers show up - just which
+        vehicle the app refers to in labels, and the native-vs-adapter info
+        shown for a charger.
       </Text>
 
       <Text style={styles.sectionTitle}>Units</Text>
@@ -90,8 +115,28 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 8,
   },
+  subLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#3A3A3A",
+    paddingHorizontal: 16,
+    marginTop: 14,
+    marginBottom: 6,
+  },
   optionGroup: { paddingHorizontal: 16, gap: 8 },
-  hint: { fontSize: 12, color: "#6A6A6A", paddingHorizontal: 16, marginTop: 10 },
+  yearRow: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 16, gap: 8 },
+  yearChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    backgroundColor: "#FFFFFF",
+  },
+  yearChipActive: { backgroundColor: "#0B3B36", borderColor: "#0B3B36" },
+  yearChipText: { fontSize: 13, fontWeight: "600", color: "#3A3A3A" },
+  yearChipTextActive: { color: "#FFFFFF" },
+  hint: { fontSize: 12, color: "#6A6A6A", paddingHorizontal: 16, marginTop: 12 },
   option: {
     flexDirection: "row",
     justifyContent: "space-between",
