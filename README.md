@@ -49,6 +49,11 @@ break doubles as a detour.
 - **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
   including the map markers and route line, follows your choice. System
   mode follows the device's OS-level light/dark setting automatically.
+- **Color theme setting** (Classic/Horizon, in Settings) - pick between the
+  original Rivian forest-green accent ("Classic") and a brighter modern
+  cyan-blue accent ("Horizon"), independent of the light/dark choice above.
+  Cards throughout the app use a soft elevated style (rounded corners, subtle
+  shadows) rather than hard borders.
 
 ## Tech stack
 

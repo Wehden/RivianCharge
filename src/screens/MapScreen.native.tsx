@@ -229,10 +229,7 @@ function createStyles(colors: ThemeColors) {
       borderRadius: 22,
       alignItems: "center",
       justifyContent: "center",
-      shadowColor: "#000",
-      shadowOpacity: 0.15,
-      shadowRadius: 6,
-      elevation: 3,
+      boxShadow: colors.cardShadow,
     },
     recenterButtonText: { fontSize: 18 },
     loadingPill: {
@@ -246,10 +243,7 @@ function createStyles(colors: ThemeColors) {
       paddingVertical: 8,
       borderRadius: 999,
       gap: 8,
-      shadowColor: "#000",
-      shadowOpacity: 0.1,
-      shadowRadius: 6,
-      elevation: 3,
+      boxShadow: colors.cardShadow,
     },
     loadingPillText: { fontSize: 12, color: colors.textSecondary },
   });

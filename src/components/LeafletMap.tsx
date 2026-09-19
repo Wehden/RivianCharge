@@ -120,7 +120,8 @@ function buildHtml(center: Coordinates, zoom: number, polylineColor: string): st
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; }
-    .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
+    .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); }
     .leaflet-popup-content a.rc-details { color: ${polylineColor}; font-weight: 600; text-decoration: none; }
   </style>
 </head>

@@ -73,7 +73,7 @@ function createStyles(colors: ThemeColors) {
     row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
     rowLabel: { fontSize: 12, color: colors.textMuted, fontWeight: "600", marginRight: 2 },
     chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-    chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+    chipActive: { backgroundColor: colors.brand, borderColor: colors.brand, boxShadow: colors.cardShadow },
     chipInactive: { backgroundColor: colors.surface, borderColor: colors.border },
     chipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
     chipTextActive: { color: colors.brandText },

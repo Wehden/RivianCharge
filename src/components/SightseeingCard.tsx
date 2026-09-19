@@ -1,7 +1,7 @@
 import React from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SightseeingSpot } from "../types";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceMeters } from "../utils/format";
@@ -39,17 +39,13 @@ function createStyles(colors: ThemeColors) {
     card: {
       flexDirection: "row",
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: 10,
+      borderRadius: RADIUS.lg,
+      padding: 12,
       marginHorizontal: 16,
-      marginVertical: 6,
-      shadowColor: "#000",
-      shadowOpacity: 0.06,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 2,
+      marginVertical: 7,
+      boxShadow: colors.cardShadow,
     },
-    thumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: colors.surfaceMuted },
+    thumb: { width: 64, height: 64, borderRadius: RADIUS.sm, backgroundColor: colors.surfaceMuted },
     thumbPlaceholder: { alignItems: "center", justifyContent: "center" },
     thumbPlaceholderText: { fontSize: 22 },
     info: { flex: 1, marginLeft: 10, justifyContent: "center" },

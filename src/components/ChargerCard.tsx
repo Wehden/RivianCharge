@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChargerStation } from "../types";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
@@ -66,23 +66,19 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: 14,
+      borderRadius: RADIUS.lg,
+      padding: 16,
       marginHorizontal: 16,
-      marginVertical: 6,
-      shadowColor: "#000",
-      shadowOpacity: 0.06,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 2,
+      marginVertical: 7,
+      boxShadow: colors.cardShadow,
     },
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     title: { fontSize: 16, fontWeight: "700", color: colors.textPrimary, flexShrink: 1 },
     distance: { fontSize: 13, color: colors.textMuted, marginLeft: 8 },
     subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
     address: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-    footer: { flexDirection: "row", marginTop: 8 },
-    compatPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    footer: { flexDirection: "row", marginTop: 10 },
+    compatPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill },
     compatPillYes: { backgroundColor: colors.success },
     compatPillNo: { backgroundColor: colors.textMuted },
     compatPillText: { color: colors.brandText, fontSize: 12, fontWeight: "600" },

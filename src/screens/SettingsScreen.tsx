@@ -12,7 +12,7 @@ import {
 import { geocodeLocation } from "../api/routing";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { useHomeCharger } from "../context/HomeChargerContext";
-import { ThemeColors } from "../constants/theme";
+import { ColorTheme, RADIUS, ThemeColors } from "../constants/theme";
 import { ThemePreference, useTheme } from "../context/ThemeContext";
 import { useNotificationsSettings } from "../context/NotificationsContext";
 import { useUnits } from "../context/UnitsContext";
@@ -34,8 +34,13 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; description: strin
   { value: "dark", label: "Dark", description: "Always dark" },
 ];
 
+const COLOR_THEME_OPTIONS: { value: ColorTheme; label: string; description: string; swatch: string }[] = [
+  { value: "classic", label: "Classic", description: "The original Rivian forest green", swatch: "#0B3B36" },
+  { value: "horizon", label: "Horizon", description: "A brighter, modern blue accent", swatch: "#0891B2" },
+];
+
 export function SettingsScreen() {
-  const { colors, preference, setPreference } = useTheme();
+  const { colors, preference, setPreference, colorTheme, setColorTheme } = useTheme();
   const styles = createStyles(colors);
   const { unit, setUnit } = useUnits();
   const { vehicle, setVehicle, modelYear, setModelYear } = useVehicle();
@@ -71,6 +76,21 @@ export function SettingsScreen() {
             description={opt.description}
             selected={preference === opt.value}
             onPress={() => setPreference(opt.value)}
+          />
+        ))}
+      </View>
+
+      <Text style={styles.subLabel}>Color theme</Text>
+      <View style={styles.optionGroup}>
+        {COLOR_THEME_OPTIONS.map((opt) => (
+          <Option
+            key={opt.value}
+            colors={colors}
+            label={opt.label}
+            description={opt.description}
+            swatchColor={opt.swatch}
+            selected={colorTheme === opt.value}
+            onPress={() => setColorTheme(opt.value)}
           />
         ))}
       </View>
@@ -295,19 +315,24 @@ function Option({
   description,
   selected,
   onPress,
+  swatchColor,
 }: {
   colors: ThemeColors;
   label: string;
   description: string;
   selected: boolean;
   onPress: () => void;
+  swatchColor?: string;
 }) {
   const styles = createStyles(colors);
   return (
     <Pressable style={[styles.option, selected && styles.optionSelected]} onPress={onPress}>
-      <View>
-        <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{label}</Text>
-        <Text style={styles.optionDescription}>{description}</Text>
+      <View style={styles.optionMain}>
+        {swatchColor ? <View style={[styles.swatch, { backgroundColor: swatchColor }]} /> : null}
+        <View>
+          <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{label}</Text>
+          <Text style={styles.optionDescription}>{description}</Text>
+        </View>
       </View>
       {selected ? <Text style={styles.checkmark}>✓</Text> : null}
     </Pressable>
@@ -333,17 +358,21 @@ function createStyles(colors: ThemeColors) {
       marginTop: 14,
       marginBottom: 6,
     },
-    optionGroup: { paddingHorizontal: 16, gap: 8 },
+    optionGroup: { paddingHorizontal: 16, gap: 10 },
     yearRow: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 16, gap: 8 },
     yearChip: {
       paddingHorizontal: 14,
       paddingVertical: 8,
-      borderRadius: 999,
+      borderRadius: RADIUS.pill,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
-    yearChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+    yearChipActive: {
+      backgroundColor: colors.brand,
+      borderColor: colors.brand,
+      boxShadow: colors.cardShadow,
+    },
     yearChipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
     yearChipTextActive: { color: colors.brandText },
     hint: { fontSize: 12, color: colors.textMuted, paddingHorizontal: 16, marginTop: 12 },
@@ -352,44 +381,53 @@ function createStyles(colors: ThemeColors) {
       justifyContent: "space-between",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: RADIUS.md,
       paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingVertical: 14,
+      boxShadow: colors.cardShadow,
     },
     optionSelected: { borderColor: colors.brand, borderWidth: 2 },
+    optionMain: { flexDirection: "row", alignItems: "center", gap: 12 },
+    swatch: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 2,
+      borderColor: colors.surface,
+      boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.25)",
+    },
     optionLabel: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
     optionLabelSelected: { color: colors.brand },
     optionDescription: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
     checkmark: { fontSize: 18, fontWeight: "700", color: colors.brand },
-    homeChargerGroup: { paddingHorizontal: 16, gap: 8 },
+    homeChargerGroup: { paddingHorizontal: 16, gap: 10 },
     input: {
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      borderRadius: RADIUS.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
       fontSize: 15,
       color: colors.textPrimary,
     },
-    homeChargerButtonRow: { flexDirection: "row", gap: 8 },
+    homeChargerButtonRow: { flexDirection: "row", gap: 10 },
     secondaryButton: {
       flex: 1,
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor: colors.brand,
-      borderRadius: 10,
-      paddingVertical: 11,
+      borderRadius: RADIUS.md,
+      paddingVertical: 12,
       alignItems: "center",
     },
     secondaryButtonText: { color: colors.brand, fontWeight: "700", fontSize: 14 },
     saveButton: {
       flex: 1,
       backgroundColor: colors.brand,
-      borderRadius: 10,
-      paddingVertical: 11,
+      borderRadius: RADIUS.md,
+      paddingVertical: 12,
       alignItems: "center",
+      boxShadow: colors.cardShadow,
     },
     saveButtonDisabled: { opacity: 0.7 },
     saveButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 14 },
@@ -399,20 +437,19 @@ function createStyles(colors: ThemeColors) {
       alignItems: "center",
       gap: 10,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: RADIUS.md,
       paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingVertical: 14,
+      boxShadow: colors.cardShadow,
     },
     homeChargerIcon: { fontSize: 20 },
     homeChargerLabel: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
     homeChargerAddress: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
     removeButton: {
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor: colors.danger,
-      borderRadius: 10,
-      paddingVertical: 10,
+      borderRadius: RADIUS.md,
+      paddingVertical: 11,
       alignItems: "center",
     },
     removeButtonText: { color: colors.danger, fontWeight: "700", fontSize: 14 },

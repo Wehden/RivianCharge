@@ -14,7 +14,7 @@ import { ConnectorBadge } from "../components/ConnectorBadge";
 import { SightseeingCard } from "../components/SightseeingCard";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useFavorites } from "../context/FavoritesContext";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useVehicle } from "../context/VehicleContext";
 import { VEHICLE_LABELS, getNativeConnectorId } from "../constants/rivian";
@@ -178,12 +178,12 @@ function createStyles(colors: ThemeColors) {
       gap: 10,
       marginHorizontal: 16,
       marginTop: 16,
-      padding: 12,
-      borderRadius: 10,
-      borderWidth: 1,
+      padding: 14,
+      borderRadius: RADIUS.lg,
+      boxShadow: colors.cardShadow,
     },
-    compatBannerYes: { backgroundColor: colors.successBg, borderColor: colors.success },
-    compatBannerNo: { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+    compatBannerYes: { backgroundColor: colors.successBg },
+    compatBannerNo: { backgroundColor: colors.surfaceMuted },
     compatBannerIcon: { fontSize: 18, fontWeight: "700", marginTop: 1 },
     compatBannerText: { flex: 1 },
     compatBannerTitle: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },
@@ -192,9 +192,10 @@ function createStyles(colors: ThemeColors) {
       backgroundColor: colors.brand,
       marginHorizontal: 16,
       marginTop: 16,
-      paddingVertical: 12,
-      borderRadius: 10,
+      paddingVertical: 13,
+      borderRadius: RADIUS.md,
       alignItems: "center",
+      boxShadow: colors.cardShadow,
     },
     directionsButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
     sectionTitle: {

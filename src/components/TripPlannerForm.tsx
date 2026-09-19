@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { RouteInfo } from "../types";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceKm } from "../utils/format";
@@ -130,22 +130,23 @@ function formatDuration(minutes: number): string {
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
-    container: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 8 },
+    container: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 10 },
     input: {
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      borderRadius: RADIUS.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
       fontSize: 15,
       color: colors.textPrimary,
     },
     button: {
       backgroundColor: colors.brand,
-      borderRadius: 10,
-      paddingVertical: 12,
+      borderRadius: RADIUS.md,
+      paddingVertical: 13,
       alignItems: "center",
+      boxShadow: colors.cardShadow,
     },
     buttonDisabled: { opacity: 0.7 },
     buttonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
@@ -159,7 +160,7 @@ function createStyles(colors: ThemeColors) {
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
-    routeChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+    routeChipActive: { backgroundColor: colors.brand, borderColor: colors.brand, boxShadow: colors.cardShadow },
     routeChipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
     routeChipTextActive: { color: colors.brandText },
     summary: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },

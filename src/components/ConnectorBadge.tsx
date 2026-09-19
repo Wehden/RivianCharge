@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Connection } from "../types";
 import { RIVIAN_DC_FAST_CONNECTOR_IDS } from "../constants/rivian";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { formatPowerKW } from "../utils/format";
 
@@ -28,9 +28,9 @@ function createStyles(colors: ThemeColors) {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: RADIUS.pill,
       marginRight: 8,
       marginBottom: 8,
     },
