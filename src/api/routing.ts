@@ -1,4 +1,4 @@
-import { Coordinates, GeocodeResult, RouteInfo } from "../types";
+import { Coordinates, FerrySegment, GeocodeResult, RouteInfo } from "../types";
 
 // Both of these hit OpenStreetMap's shared public demo servers, which are
 // fine for light/personal use but explicitly not meant for production
@@ -45,7 +45,10 @@ export async function fetchRoute(
   const params = new URLSearchParams({
     overview: "full",
     geometries: "geojson",
-    steps: "false",
+    // Needed to detect ferry legs (OSRM marks them with step.mode "ferry") -
+    // see README for a caveat about some ferry crossings missing from the
+    // free routing data this app uses.
+    steps: "true",
   });
 
   const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
@@ -63,9 +66,19 @@ export async function fetchRoute(
     ([lon, lat]: [number, number]) => ({ latitude: lat, longitude: lon })
   );
 
+  const ferrySegments: FerrySegment[] = (route.legs ?? [])
+    .flatMap((leg: any) => leg.steps ?? [])
+    .filter((step: any) => step.mode === "ferry")
+    .map((step: any) => ({
+      name: step.name || "Ferry",
+      distanceKm: step.distance / 1000,
+      durationMin: step.duration / 60,
+    }));
+
   return {
     coordinates,
     distanceKm: route.distance / 1000,
     durationMin: route.duration / 60,
+    ferrySegments,
   };
 }

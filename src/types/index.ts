@@ -46,8 +46,15 @@ export interface GeocodeResult {
   label: string;
 }
 
+export interface FerrySegment {
+  name: string;
+  distanceKm: number;
+  durationMin: number;
+}
+
 export interface RouteInfo {
   coordinates: Coordinates[];
   distanceKm: number;
   durationMin: number;
+  ferrySegments: FerrySegment[];
 }

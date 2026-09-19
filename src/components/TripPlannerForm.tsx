@@ -71,6 +71,12 @@ export function TripPlannerForm({
           {formatDistanceKm(route.distanceKm, unit)} · {formatDuration(route.durationMin)}
         </Text>
       ) : null}
+
+      {route?.ferrySegments.map((ferry, i) => (
+        <Text key={i} style={styles.ferry}>
+          ⛴ Includes {ferry.name} · {formatDuration(ferry.durationMin)} crossing
+        </Text>
+      ))}
     </View>
   );
 }
@@ -104,4 +110,5 @@ const styles = StyleSheet.create({
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
   error: { color: "#B00020", fontSize: 13 },
   summary: { fontSize: 14, fontWeight: "600", color: "#3A3A3A" },
+  ferry: { fontSize: 13, color: "#0B6E8C", fontWeight: "600" },
 });

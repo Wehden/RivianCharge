@@ -23,7 +23,11 @@ break doubles as a detour.
 - **Trip planner**: enter a start and destination, and it routes you
   (via [OSRM](https://project-osrm.org)), then surfaces the strongest
   compatible chargers and sightseeing spots along the way - not just near
-  a single point.
+  a single point. Ferry crossings that OSRM's driving directions include
+  (common ones like Fauntleroy-Vashon, Mukilteo-Clinton, or Washington
+  State Ferries' San Juan Islands routes) are called out by name with
+  their crossing time - see the note on ferry routing below for a
+  known gap on some specific crossings.
 - **Home charger** (Settings) - set its connector type (CCS1/NACS/L2) and
   an address or your current location; it shows up on the map as a red
   pin, easy to tell apart from public chargers, with the connector type
@@ -75,6 +79,21 @@ use OpenStreetMap's shared public servers, which are fine for
 light/personal use but explicitly not meant for production traffic - no
 uptime guarantee, and usage limits apply. Swap in a self-hosted or paid
 instance before shipping this to real users.
+
+### A note on ferry routing
+
+OSRM's driving directions do include ferries when the underlying
+OpenStreetMap way is tagged as vehicle-routable (`src/api/routing.ts`
+detects these via `step.mode === "ferry"` and the trip planner shows them
+by name with their crossing time). This works well for many Puget Sound
+crossings (Fauntleroy-Vashon, Mukilteo-Clinton, the San Juan Islands
+routes) - but not all: Seattle-Bainbridge, for example, is missing from
+OSRM's routable graph as of this writing, so a Bainbridge Island trip
+silently gets a much longer all-driving route instead (confirmed by
+testing directly against the OSRM API, including from coordinates right
+at both ferry terminals - not a bug in this app, but a gap in the
+upstream map data it has no way to override). If a route seems
+unexpectedly long for an island destination, that's the likely cause.
 
 ### Why the map isn't Google/Apple Maps
 
