@@ -9,7 +9,7 @@ import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 export function TripScreen() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const styles = createStyles(colors);
   const {
     fromText,
@@ -75,6 +75,9 @@ export function TripScreen() {
             initialCenter={selectedRoute.coordinates[0]}
             initialZoom={6}
             initialPolylineColor={colors.brand}
+            initialScheme={scheme}
+            initialSurfaceColor={colors.surface}
+            initialTextColor={colors.textPrimary}
             markers={markers}
             polyline={selectedRoute.coordinates}
           />

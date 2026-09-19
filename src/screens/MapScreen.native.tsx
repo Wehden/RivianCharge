@@ -25,7 +25,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const styles = createStyles(colors);
   const { coords, isLoading: isLocating, errorMessage } = useCurrentLocation();
   const { homeCharger } = useHomeCharger();
@@ -179,6 +179,9 @@ export function MapScreen() {
           style={styles.map}
           initialCenter={center}
           initialPolylineColor={colors.brand}
+          initialScheme={scheme}
+          initialSurfaceColor={colors.surface}
+          initialTextColor={colors.textPrimary}
           userLocation={coords}
           markers={markers}
           onMarkerPress={handleMarkerPress}

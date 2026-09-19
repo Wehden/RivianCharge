@@ -38,6 +38,11 @@ interface LeafletMapProps {
    * changing it later won't recolor an already-mounted map, since that
    * would require reloading the WebView and losing the user's pan/zoom. */
   initialPolylineColor?: string;
+  /** Selects the light/dark tile set and popup colors - also baked in
+   * once at mount, for the same reason as initialPolylineColor. */
+  initialScheme?: "light" | "dark";
+  initialSurfaceColor?: string;
+  initialTextColor?: string;
 }
 
 export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function LeafletMap(
@@ -51,6 +56,9 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     onRegionChange,
     style,
     initialPolylineColor = "#0B3B36",
+    initialScheme = "light",
+    initialSurfaceColor = "#FFFFFF",
+    initialTextColor = "#111111",
   },
   ref
 ) {
@@ -105,14 +113,38 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     <WebView
       ref={webviewRef}
       originWhitelist={["*"]}
-      source={{ html: buildHtml(initialCenter, initialZoom, initialPolylineColor) }}
+      source={{
+        html: buildHtml(
+          initialCenter,
+          initialZoom,
+          initialPolylineColor,
+          initialScheme,
+          initialSurfaceColor,
+          initialTextColor
+        ),
+      }}
       style={style}
       onMessage={handleMessage}
     />
   );
 });
 
-function buildHtml(center: Coordinates, zoom: number, polylineColor: string): string {
+function buildHtml(
+  center: Coordinates,
+  zoom: number,
+  polylineColor: string,
+  scheme: "light" | "dark",
+  surfaceColor: string,
+  textColor: string
+): string {
+  // CARTO's free basemap tiles (no API key/billing needed, unlike Google
+  // Maps - see the react-native-maps note above) come in matching
+  // light/dark variants, so the map can follow the app's theme.
+  const tileUrl =
+    scheme === "dark"
+      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -121,7 +153,8 @@ function buildHtml(center: Coordinates, zoom: number, polylineColor: string): st
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; }
     .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
-    .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); }
+    .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); background: ${surfaceColor}; color: ${textColor}; }
+    .leaflet-popup-tip { background: ${surfaceColor}; }
     .leaflet-popup-content a.rc-details { color: ${polylineColor}; font-weight: 600; text-decoration: none; }
   </style>
 </head>
@@ -130,9 +163,9 @@ function buildHtml(center: Coordinates, zoom: number, polylineColor: string): st
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var map = L.map('map').setView([${center.latitude}, ${center.longitude}], ${zoom});
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('${tileUrl}', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
     }).addTo(map);
 
     var markerLayer = L.layerGroup().addTo(map);

@@ -47,8 +47,12 @@ break doubles as a detour.
   of silently doing nothing; try it in a custom development build (`eas
   build --profile development`) instead.
 - **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
-  including the map markers and route line, follows your choice. System
-  mode follows the device's OS-level light/dark setting automatically.
+  including the map markers, route line, and the map's own tiles (via
+  [CARTO](https://carto.com/basemaps)'s free light/dark basemaps), follows
+  your choice. System mode follows the device's OS-level light/dark setting
+  automatically. The map's light/dark tiles are set when it first mounts, so
+  switching the setting while already on the Map or Trip tab won't recolor
+  the tiles on an already-open map until you revisit that tab.
 - **Color theme setting** (Classic/Horizon, in Settings) - pick between the
   original Rivian forest-green accent ("Classic") and a brighter modern
   cyan-blue accent ("Horizon"), independent of the light/dark choice above.
@@ -59,7 +63,8 @@ break doubles as a detour.
 
 Expo (React Native) + TypeScript, a Leaflet map rendered via
 `react-native-webview` (see "Why not Google/Apple Maps" below),
-`expo-location`, React Navigation, and `AsyncStorage` for local favorites.
+`expo-location`, React Navigation with `@expo/vector-icons` (Ionicons) for
+the tab bar, and `AsyncStorage` for local favorites.
 No backend - the app talks directly to Open Charge Map, Wikipedia, OSRM,
 and OpenStreetMap's Nominatim (for geocoding place names typed into the
 trip planner).

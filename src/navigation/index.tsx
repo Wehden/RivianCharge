@@ -1,8 +1,8 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
-import { Text } from "react-native";
 import { ChargerDetailScreen } from "../screens/ChargerDetailScreen";
 import { ChargerListScreen } from "../screens/ChargerListScreen";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
@@ -15,12 +15,19 @@ import { RootStackParamList, RootTabParamList } from "./types";
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const TAB_ICONS: Record<keyof RootTabParamList, string> = {
-  Map: "🗺️",
-  Trip: "🧭",
-  Chargers: "🔌",
-  Favorites: "★",
-  Settings: "⚙️",
+const TAB_ICONS: Record<keyof RootTabParamList, keyof typeof Ionicons.glyphMap> = {
+  Map: "map",
+  Trip: "navigate",
+  Chargers: "flash",
+  Favorites: "star",
+  Settings: "settings",
+};
+const TAB_ICONS_OUTLINE: Record<keyof RootTabParamList, keyof typeof Ionicons.glyphMap> = {
+  Map: "map-outline",
+  Trip: "navigate-outline",
+  Chargers: "flash-outline",
+  Favorites: "star-outline",
+  Settings: "settings-outline",
 };
 
 function Tabs() {
@@ -36,7 +43,9 @@ function Tabs() {
           borderTopWidth: 0,
           boxShadow: colors.cardShadow,
         },
-        tabBarIcon: () => <Text style={{ fontSize: 18 }}>{TAB_ICONS[route.name]}</Text>,
+        tabBarIcon: ({ focused, color, size }) => (
+          <Ionicons name={focused ? TAB_ICONS[route.name] : TAB_ICONS_OUTLINE[route.name]} size={size} color={color} />
+        ),
       })}
     >
       <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map" }} />
