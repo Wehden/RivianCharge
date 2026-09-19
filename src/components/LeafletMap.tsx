@@ -137,13 +137,16 @@ function buildHtml(
   surfaceColor: string,
   textColor: string
 ): string {
-  // CARTO's free basemap tiles (no API key/billing needed, unlike Google
-  // Maps - see the react-native-maps note above) come in matching
-  // light/dark variants, so the map can follow the app's theme.
-  const tileUrl =
-    scheme === "dark"
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  // CARTO used to offer free light/dark raster tiles with no API key, but
+  // they've since locked raster tiles behind a required key (unkeyed
+  // requests are served with an "API key required" watermark instead of
+  // an error, which is why it wasn't caught until it showed up on a real
+  // device). Rather than take on another provider that could pull the same
+  // move, dark mode is done with a CSS filter over the same always-free
+  // standard OpenStreetMap tiles used everywhere else in the app - the
+  // well-known invert+hue-rotate trick approximates a dark map without
+  // needing a second tile source at all.
+  const tileClassName = scheme === "dark" ? "rc-dark-tiles" : "";
 
   return `<!DOCTYPE html>
 <html>
@@ -152,6 +155,7 @@ function buildHtml(
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; }
+    .rc-dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
     .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
     .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); background: ${surfaceColor}; color: ${textColor}; }
     .leaflet-popup-tip { background: ${surfaceColor}; }
@@ -163,9 +167,10 @@ function buildHtml(
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var map = L.map('map').setView([${center.latitude}, ${center.longitude}], ${zoom});
-    L.tileLayer('${tileUrl}', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+      attribution: '&copy; OpenStreetMap contributors',
+      className: '${tileClassName}'
     }).addTo(map);
 
     var markerLayer = L.layerGroup().addTo(map);

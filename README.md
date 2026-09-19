@@ -47,12 +47,16 @@ break doubles as a detour.
   of silently doing nothing; try it in a custom development build (`eas
   build --profile development`) instead.
 - **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
-  including the map markers, route line, and the map's own tiles (via
-  [CARTO](https://carto.com/basemaps)'s free light/dark basemaps), follows
+  including the map markers, route line, and the map's own tiles, follows
   your choice. System mode follows the device's OS-level light/dark setting
-  automatically. The map's light/dark tiles are set when it first mounts, so
-  switching the setting while already on the Map or Trip tab won't recolor
-  the tiles on an already-open map until you revisit that tab.
+  automatically. Dark mode's map uses a CSS filter over the same standard
+  OpenStreetMap tiles used everywhere (rather than a second tile source
+  with its own light/dark variants - CARTO used to offer free ones, but
+  they now require an API key, serving an "API key required" watermark
+  instead of an error for unkeyed requests). The map's light/dark tiles
+  are set when it first mounts, so switching the setting while already on
+  the Map or Trip tab won't recolor the tiles on an already-open map until
+  you revisit that tab.
 - **Color theme setting** (Classic/Horizon, in Settings) - pick between the
   original Rivian forest-green accent ("Classic") and a brighter modern
   cyan-blue accent ("Horizon"), independent of the light/dark choice above.
