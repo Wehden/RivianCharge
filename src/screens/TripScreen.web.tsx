@@ -5,8 +5,18 @@ import { TripResults } from "../components/TripResults";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 
 export function TripScreen() {
-  const { fromText, setFromText, toText, setToText, isPlanning, error, plan, planTrip } =
-    useTripPlanner();
+  const {
+    fromText,
+    setFromText,
+    toText,
+    setToText,
+    isPlanning,
+    isSwitchingRoute,
+    error,
+    plan,
+    planTrip,
+    selectRoute,
+  } = useTripPlanner();
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -18,7 +28,10 @@ export function TripScreen() {
         onPlan={planTrip}
         isPlanning={isPlanning}
         error={error}
-        route={plan?.route ?? null}
+        routes={plan?.routes ?? []}
+        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+        onSelectRoute={selectRoute}
+        isSwitchingRoute={isSwitchingRoute}
       />
       {plan ? (
         <>

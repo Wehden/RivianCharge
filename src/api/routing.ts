@@ -37,10 +37,14 @@ export async function geocodeLocation(query: string): Promise<GeocodeResult | nu
   };
 }
 
-export async function fetchRoute(
+// Returns every route OSRM offers between two points, cheapest/fastest
+// first. Usually just one - alternatives only come back when a genuinely
+// different, comparable path exists (confirmed: multiple for SF-LA, just
+// one for most shorter/simpler trips), so callers should handle both.
+export async function fetchRoutes(
   origin: Coordinates,
   destination: Coordinates
-): Promise<RouteInfo> {
+): Promise<RouteInfo[]> {
   const coordsPath = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`;
   const params = new URLSearchParams({
     overview: "full",
@@ -49,6 +53,7 @@ export async function fetchRoute(
     // see README for a caveat about some ferry crossings missing from the
     // free routing data this app uses.
     steps: "true",
+    alternatives: "true",
   });
 
   const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
@@ -57,28 +62,29 @@ export async function fetchRoute(
   }
 
   const json = await response.json();
-  if (json.code !== "Ok" || !json.routes?.[0]) {
+  if (json.code !== "Ok" || !json.routes?.length) {
     throw new Error("No route found between those locations.");
   }
 
-  const route = json.routes[0];
-  const coordinates: Coordinates[] = route.geometry.coordinates.map(
-    ([lon, lat]: [number, number]) => ({ latitude: lat, longitude: lon })
-  );
+  return json.routes.map((route: any) => {
+    const coordinates: Coordinates[] = route.geometry.coordinates.map(
+      ([lon, lat]: [number, number]) => ({ latitude: lat, longitude: lon })
+    );
 
-  const ferrySegments: FerrySegment[] = (route.legs ?? [])
-    .flatMap((leg: any) => leg.steps ?? [])
-    .filter((step: any) => step.mode === "ferry")
-    .map((step: any) => ({
-      name: step.name || "Ferry",
-      distanceKm: step.distance / 1000,
-      durationMin: step.duration / 60,
-    }));
+    const ferrySegments: FerrySegment[] = (route.legs ?? [])
+      .flatMap((leg: any) => leg.steps ?? [])
+      .filter((step: any) => step.mode === "ferry")
+      .map((step: any) => ({
+        name: step.name || "Ferry",
+        distanceKm: step.distance / 1000,
+        durationMin: step.duration / 60,
+      }));
 
-  return {
-    coordinates,
-    distanceKm: route.distance / 1000,
-    durationMin: route.duration / 60,
-    ferrySegments,
-  };
+    return {
+      coordinates,
+      distanceKm: route.distance / 1000,
+      durationMin: route.duration / 60,
+      ferrySegments,
+    };
+  });
 }

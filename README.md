@@ -23,11 +23,13 @@ break doubles as a detour.
 - **Trip planner**: enter a start and destination, and it routes you
   (via [OSRM](https://project-osrm.org)), then surfaces the strongest
   compatible chargers and sightseeing spots along the way - not just near
-  a single point. Ferry crossings that OSRM's driving directions include
-  (common ones like Fauntleroy-Vashon, Mukilteo-Clinton, or Washington
-  State Ferries' San Juan Islands routes) are called out by name with
-  their crossing time - see the note on ferry routing below for a
-  known gap on some specific crossings.
+  a single point. When OSRM offers more than one comparable route
+  ("Fastest" / "Alternate" chips), switching between them re-searches
+  chargers and sightseeing along whichever one is selected. Ferry
+  crossings that a route includes (common ones like Fauntleroy-Vashon,
+  Mukilteo-Clinton, or Washington State Ferries' San Juan Islands routes)
+  are called out by name with their crossing time - see the note on ferry
+  routing below for a known gap on some specific crossings.
 - **Home charger** (Settings) - set its connector type (CCS1/NACS/L2) and
   an address or your current location; it shows up on the map as a red
   pin, easy to tell apart from public chargers, with the connector type

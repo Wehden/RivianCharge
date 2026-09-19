@@ -7,13 +7,24 @@ import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 
 export function TripScreen() {
-  const { fromText, setFromText, toText, setToText, isPlanning, error, plan, planTrip } =
-    useTripPlanner();
+  const {
+    fromText,
+    setFromText,
+    toText,
+    setToText,
+    isPlanning,
+    isSwitchingRoute,
+    error,
+    plan,
+    planTrip,
+    selectRoute,
+  } = useTripPlanner();
   const mapRef = useRef<LeafletMapHandle>(null);
+  const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
 
   useEffect(() => {
-    if (plan) mapRef.current?.fitToCoordinates(plan.route.coordinates);
-  }, [plan]);
+    if (selectedRoute) mapRef.current?.fitToCoordinates(selectedRoute.coordinates);
+  }, [selectedRoute]);
 
   const markers: LeafletMarkerData[] = useMemo(() => {
     if (!plan) return [];
@@ -46,18 +57,21 @@ export function TripScreen() {
         onPlan={planTrip}
         isPlanning={isPlanning}
         error={error}
-        route={plan?.route ?? null}
+        routes={plan?.routes ?? []}
+        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+        onSelectRoute={selectRoute}
+        isSwitchingRoute={isSwitchingRoute}
       />
 
-      {plan ? (
+      {plan && selectedRoute ? (
         <>
           <LeafletMap
             ref={mapRef}
             style={styles.map}
-            initialCenter={plan.route.coordinates[0]}
+            initialCenter={selectedRoute.coordinates[0]}
             initialZoom={6}
             markers={markers}
-            polyline={plan.route.coordinates}
+            polyline={selectedRoute.coordinates}
           />
 
           <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>

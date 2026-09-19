@@ -19,7 +19,10 @@ interface TripPlannerFormProps {
   onPlan: () => void;
   isPlanning: boolean;
   error: string | null;
-  route: RouteInfo | null;
+  routes: RouteInfo[];
+  selectedRouteIndex: number;
+  onSelectRoute: (index: number) => void;
+  isSwitchingRoute: boolean;
 }
 
 export function TripPlannerForm({
@@ -30,9 +33,18 @@ export function TripPlannerForm({
   onPlan,
   isPlanning,
   error,
-  route,
+  routes,
+  selectedRouteIndex,
+  onSelectRoute,
+  isSwitchingRoute,
 }: TripPlannerFormProps) {
   const { unit } = useUnits();
+  const route = routes[selectedRouteIndex] ?? null;
+  const fastestIndex = routes.reduce(
+    (best, r, i) => (r.durationMin < routes[best].durationMin ? i : best),
+    0
+  );
+
   return (
     <View style={styles.container}>
       <TextInput
@@ -66,17 +78,41 @@ export function TripPlannerForm({
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {route ? (
-        <Text style={styles.summary}>
-          {formatDistanceKm(route.distanceKm, unit)} · {formatDuration(route.durationMin)}
-        </Text>
+      {routes.length > 1 ? (
+        <View style={styles.routeRow}>
+          {routes.map((r, i) => {
+            const isSelected = i === selectedRouteIndex;
+            const label = i === fastestIndex ? "Fastest" : "Alternate";
+            return (
+              <Pressable
+                key={i}
+                style={[styles.routeChip, isSelected && styles.routeChipActive]}
+                onPress={() => onSelectRoute(i)}
+                disabled={isSwitchingRoute}
+              >
+                <Text style={[styles.routeChipText, isSelected && styles.routeChipTextActive]}>
+                  {label} · {formatDuration(r.durationMin)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       ) : null}
 
-      {route?.ferrySegments.map((ferry, i) => (
-        <Text key={i} style={styles.ferry}>
-          ⛴ Includes {ferry.name} · {formatDuration(ferry.durationMin)} crossing
-        </Text>
-      ))}
+      {isSwitchingRoute ? (
+        <ActivityIndicator size="small" color="#0B3B36" style={{ alignSelf: "flex-start" }} />
+      ) : route ? (
+        <>
+          <Text style={styles.summary}>
+            {formatDistanceKm(route.distanceKm, unit)} · {formatDuration(route.durationMin)}
+          </Text>
+          {route.ferrySegments.map((ferry, i) => (
+            <Text key={i} style={styles.ferry}>
+              ⛴ Includes {ferry.name} · {formatDuration(ferry.durationMin)} crossing
+            </Text>
+          ))}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -109,6 +145,18 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.7 },
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
   error: { color: "#B00020", fontSize: 13 },
+  routeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  routeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    backgroundColor: "#FFFFFF",
+  },
+  routeChipActive: { backgroundColor: "#0B3B36", borderColor: "#0B3B36" },
+  routeChipText: { fontSize: 13, fontWeight: "600", color: "#3A3A3A" },
+  routeChipTextActive: { color: "#FFFFFF" },
   summary: { fontSize: 14, fontWeight: "600", color: "#3A3A3A" },
   ferry: { fontSize: 13, color: "#0B6E8C", fontWeight: "600" },
 });
