@@ -14,7 +14,9 @@ import { useHomeCharger } from "../context/HomeChargerContext";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import {
+  CONNECTOR_IDS,
   CONNECTOR_LABELS,
+  FILTERABLE_CONNECTOR_TYPES,
   R1_MODEL_YEARS,
   RIVIAN_ESTIMATED_PEAK_DC_KW,
   RIVIAN_MODELS,
@@ -101,6 +103,7 @@ function HomeChargerSection() {
   const { homeCharger, setHomeCharger } = useHomeCharger();
   const { coords: currentCoords } = useCurrentLocation();
   const [address, setAddress] = useState("");
+  const [connectorId, setConnectorId] = useState<number>(CONNECTOR_IDS.J1772);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,7 +120,7 @@ function HomeChargerSection() {
         setError(`Couldn't find "${address.trim()}".`);
         return;
       }
-      setHomeCharger(result);
+      setHomeCharger({ ...result, connectorId });
       setAddress("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't look up that address.");
@@ -132,7 +135,7 @@ function HomeChargerSection() {
       return;
     }
     setError(null);
-    setHomeCharger({ ...currentCoords, label: "Current location" });
+    setHomeCharger({ ...currentCoords, label: "Current location", connectorId });
   };
 
   if (homeCharger) {
@@ -141,7 +144,9 @@ function HomeChargerSection() {
         <View style={styles.homeChargerSet}>
           <Text style={styles.homeChargerIcon}>🔴</Text>
           <View style={{ flex: 1 }}>
-            <Text style={styles.homeChargerLabel}>Home charger set</Text>
+            <Text style={styles.homeChargerLabel}>
+              Home charger set · {CONNECTOR_LABELS[homeCharger.connectorId]}
+            </Text>
             <Text style={styles.homeChargerAddress} numberOfLines={2}>
               {homeCharger.label}
             </Text>
@@ -157,6 +162,22 @@ function HomeChargerSection() {
 
   return (
     <View style={styles.homeChargerGroup}>
+      <Text style={styles.subLabel}>Connector type</Text>
+      <View style={styles.yearRow}>
+        {FILTERABLE_CONNECTOR_TYPES.map((type) => (
+          <Pressable
+            key={type.id}
+            style={[styles.yearChip, type.id === connectorId && styles.yearChipActive]}
+            onPress={() => setConnectorId(type.id)}
+          >
+            <Text
+              style={[styles.yearChipText, type.id === connectorId && styles.yearChipTextActive]}
+            >
+              {type.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <TextInput
         style={styles.input}
         placeholder="Home address"

@@ -12,6 +12,7 @@ import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, Coordinates, SightseeingSpot } from "../types";
 import {
   CONNECTOR_IDS,
+  CONNECTOR_LABELS,
   RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS,
   RIVIAN_DC_FAST_CONNECTOR_IDS,
   USEFUL_DC_FAST_MIN_KW,
@@ -116,7 +117,7 @@ export function MapScreen() {
             latitude: homeCharger.latitude,
             longitude: homeCharger.longitude,
             color: "#D0342C",
-            title: "Home charger",
+            title: `Home charger · ${CONNECTOR_LABELS[homeCharger.connectorId]}`,
             subtitle: homeCharger.label,
           },
         ]

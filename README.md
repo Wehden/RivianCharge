@@ -24,9 +24,10 @@ break doubles as a detour.
   (via [OSRM](https://project-osrm.org)), then surfaces the strongest
   compatible chargers and sightseeing spots along the way - not just near
   a single point.
-- **Home charger** (Settings) - set an address or use your current
-  location to mark where your home charger is; it shows up on the map as
-  a red pin, easy to tell apart from public chargers.
+- **Home charger** (Settings) - set its connector type (CCS1/NACS/L2) and
+  an address or your current location; it shows up on the map as a red
+  pin, easy to tell apart from public chargers, with the connector type
+  in its label.
 - **Units setting** (metric/imperial, in Settings), applied throughout.
 - **Favorites**, saved on-device, for chargers you want to find again.
 

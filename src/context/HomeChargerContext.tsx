@@ -6,6 +6,7 @@ const STORAGE_KEY = "rivian-charge:homeCharger";
 
 export interface HomeCharger extends Coordinates {
   label: string;
+  connectorId: number;
 }
 
 interface HomeChargerContextValue {
@@ -26,7 +27,8 @@ export function HomeChargerProvider({ children }: { children: React.ReactNode })
         if (
           typeof parsed?.latitude === "number" &&
           typeof parsed?.longitude === "number" &&
-          typeof parsed?.label === "string"
+          typeof parsed?.label === "string" &&
+          typeof parsed?.connectorId === "number"
         ) {
           setHomeChargerState(parsed);
         }
