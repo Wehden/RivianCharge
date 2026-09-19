@@ -36,6 +36,12 @@ break doubles as a detour.
   in its label.
 - **Units setting** (metric/imperial, in Settings), applied throughout.
 - **Favorites**, saved on-device, for chargers you want to find again.
+- **Favorite status alerts** (Settings, off by default) - opening the
+  Favorites tab re-checks each favorited charger's connector status
+  against Open Charge Map, and sends a local notification naming what
+  changed if it's different from last time. Requires notification
+  permission and isn't available in the web preview - use Expo Go on
+  iOS/Android.
 - **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
   including the map markers and route line, follows your choice. System
   mode follows the device's OS-level light/dark setting automatically.

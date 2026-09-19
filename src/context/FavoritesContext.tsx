@@ -15,6 +15,10 @@ interface FavoritesContextValue {
   favorites: ChargerStation[];
   isFavorite: (id: number) => boolean;
   toggleFavorite: (station: ChargerStation) => void;
+  /** Replaces a favorited station's cached data in place (e.g. after
+   * re-fetching it to check for status changes), without changing
+   * favorite membership. */
+  updateFavorite: (station: ChargerStation) => void;
   isLoaded: boolean;
 }
 
@@ -53,9 +57,13 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const updateFavorite = useCallback((station: ChargerStation) => {
+    setFavorites((prev) => prev.map((f) => (f.id === station.id ? station : f)));
+  }, []);
+
   const value = useMemo(
-    () => ({ favorites, isFavorite, toggleFavorite, isLoaded }),
-    [favorites, isFavorite, toggleFavorite, isLoaded]
+    () => ({ favorites, isFavorite, toggleFavorite, updateFavorite, isLoaded }),
+    [favorites, isFavorite, toggleFavorite, updateFavorite, isLoaded]
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

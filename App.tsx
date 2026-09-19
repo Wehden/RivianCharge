@@ -3,6 +3,7 @@ import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FavoritesProvider } from "./src/context/FavoritesContext";
 import { HomeChargerProvider } from "./src/context/HomeChargerContext";
+import { NotificationsProvider } from "./src/context/NotificationsContext";
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import { UnitsProvider } from "./src/context/UnitsContext";
 import { VehicleProvider } from "./src/context/VehicleContext";
@@ -26,7 +27,9 @@ export default function App() {
           <UnitsProvider>
             <FavoritesProvider>
               <HomeChargerProvider>
-                <ThemedApp />
+                <NotificationsProvider>
+                  <ThemedApp />
+                </NotificationsProvider>
               </HomeChargerProvider>
             </FavoritesProvider>
           </UnitsProvider>

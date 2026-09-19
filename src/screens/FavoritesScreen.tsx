@@ -1,11 +1,12 @@
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
-import React from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import React, { useCallback } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { ChargerCard } from "../components/ChargerCard";
 import { ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useFavorites } from "../context/FavoritesContext";
+import { useFavoritesStatusCheck } from "../hooks/useFavoritesStatusCheck";
 import { RootStackParamList } from "../navigation/types";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -15,6 +16,13 @@ export function FavoritesScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const { favorites } = useFavorites();
+  const checkFavoritesStatus = useFavoritesStatusCheck();
+
+  useFocusEffect(
+    useCallback(() => {
+      checkFavoritesStatus();
+    }, [checkFavoritesStatus])
+  );
 
   return (
     <View style={styles.container}>

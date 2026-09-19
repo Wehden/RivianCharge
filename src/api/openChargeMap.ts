@@ -123,3 +123,35 @@ export async function fetchNearbyChargers({
   const raw: RawPOI[] = await response.json();
   return raw.map(mapStation);
 }
+
+// Used to refresh known stations (e.g. favorites) by ID, to check for
+// status changes without re-searching a location.
+export async function fetchChargersByIds(ids: number[]): Promise<ChargerStation[]> {
+  if (ids.length === 0) return [];
+
+  const params = new URLSearchParams({
+    output: "json",
+    chargepointid: ids.join(","),
+    compact: "false",
+    verbose: "false",
+  });
+
+  const headers: Record<string, string> = {};
+  if (API_KEY) {
+    headers["X-API-Key"] = API_KEY;
+  }
+
+  const response = await fetch(`${BASE_URL}/poi/?${params.toString()}`, { headers });
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(
+      "Open Charge Map needs an API key. Set EXPO_PUBLIC_OCM_API_KEY in a .env file (see README)."
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`Open Charge Map request failed (${response.status})`);
+  }
+
+  const raw: RawPOI[] = await response.json();
+  return raw.map(mapStation);
+}

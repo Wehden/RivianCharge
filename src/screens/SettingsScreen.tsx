@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { useHomeCharger } from "../context/HomeChargerContext";
 import { ThemeColors } from "../constants/theme";
 import { ThemePreference, useTheme } from "../context/ThemeContext";
+import { useNotificationsSettings } from "../context/NotificationsContext";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import {
@@ -38,6 +40,20 @@ export function SettingsScreen() {
   const { unit, setUnit } = useUnits();
   const { vehicle, setVehicle, modelYear, setModelYear } = useVehicle();
   const showYearPicker = vehicle === "r1t" || vehicle === "r1s";
+  const { favoriteAlertsEnabled, setFavoriteAlertsEnabled } = useNotificationsSettings();
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+
+  const handleToggleFavoriteAlerts = async (enabled: boolean) => {
+    setNotificationsError(null);
+    const applied = await setFavoriteAlertsEnabled(enabled);
+    if (enabled && !applied) {
+      setNotificationsError(
+        Platform.OS === "web"
+          ? "Not available in the web preview - try this in Expo Go on iOS/Android."
+          : "Notifications permission was denied. Enable it for this app in your device settings to use this."
+      );
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -122,6 +138,29 @@ export function SettingsScreen() {
           onPress={() => setUnit("imperial")}
         />
       </View>
+
+      <Text style={styles.sectionTitle}>Notifications</Text>
+      <View style={styles.optionGroup}>
+        <Option
+          colors={colors}
+          label="Favorite status alerts"
+          description="Notify me when a favorited charger's status changes"
+          selected={favoriteAlertsEnabled}
+          onPress={() => handleToggleFavoriteAlerts(true)}
+        />
+        <Option
+          colors={colors}
+          label="Off"
+          description="Don't send favorite status notifications"
+          selected={!favoriteAlertsEnabled}
+          onPress={() => handleToggleFavoriteAlerts(false)}
+        />
+      </View>
+      {notificationsError ? <Text style={styles.errorText}>{notificationsError}</Text> : null}
+      <Text style={styles.hint}>
+        Checked whenever you open the Favorites tab, by re-fetching your
+        favorited chargers' current status from Open Charge Map.
+      </Text>
     </ScrollView>
   );
 }
