@@ -24,6 +24,9 @@ break doubles as a detour.
   (via [OSRM](https://project-osrm.org)), then surfaces the strongest
   compatible chargers and sightseeing spots along the way - not just near
   a single point.
+- **Home charger** (Settings) - set an address or use your current
+  location to mark where your home charger is; it shows up on the map as
+  a red pin, easy to tell apart from public chargers.
 - **Units setting** (metric/imperial, in Settings), applied throughout.
 - **Favorites**, saved on-device, for chargers you want to find again.
 
@@ -101,7 +104,7 @@ src/
   api/            Open Charge Map, Wikipedia, and routing (OSRM/Nominatim) clients
   components/      Reusable UI (charger cards, connector badges, filters, trip form, Leaflet map)
   constants/       Rivian connector-compatibility data, per-model specs
-  context/         Favorites, units, and vehicle selection (AsyncStorage-backed)
+  context/         Favorites, units, vehicle, and home charger (AsyncStorage-backed)
   hooks/           Location, trip planning
   navigation/      React Navigation setup
   screens/         Map, Trip, Charger list, Charger detail, Favorites

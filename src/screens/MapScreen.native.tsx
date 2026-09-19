@@ -7,6 +7,7 @@ import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/L
 import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
+import { useHomeCharger } from "../context/HomeChargerContext";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, Coordinates, SightseeingSpot } from "../types";
 import {
@@ -22,6 +23,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
   const { coords, isLoading: isLocating, errorMessage } = useCurrentLocation();
+  const { homeCharger } = useHomeCharger();
   const mapRef = useRef<LeafletMapHandle>(null);
 
   const [center, setCenter] = useState<Coordinates | null>(null);
@@ -107,8 +109,20 @@ export function MapScreen() {
           subtitle: "Sightseeing",
         }))
       : [];
-    return [...chargerMarkers, ...spotMarkers];
-  }, [chargers, showSightseeing, spots]);
+    const homeMarker: LeafletMarkerData[] = homeCharger
+      ? [
+          {
+            id: "home-charger",
+            latitude: homeCharger.latitude,
+            longitude: homeCharger.longitude,
+            color: "#D0342C",
+            title: "Home charger",
+            subtitle: homeCharger.label,
+          },
+        ]
+      : [];
+    return [...chargerMarkers, ...spotMarkers, ...homeMarker];
+  }, [chargers, showSightseeing, spots, homeCharger]);
 
   const stationsById = useMemo(() => {
     const map = new Map<number, ChargerStation>();

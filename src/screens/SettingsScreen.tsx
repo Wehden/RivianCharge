@@ -1,5 +1,16 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { geocodeLocation } from "../api/routing";
+import { useCurrentLocation } from "../hooks/useCurrentLocation";
+import { useHomeCharger } from "../context/HomeChargerContext";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import {
@@ -64,6 +75,9 @@ export function SettingsScreen() {
         shown for a charger.
       </Text>
 
+      <Text style={styles.sectionTitle}>Home Charger</Text>
+      <HomeChargerSection />
+
       <Text style={styles.sectionTitle}>Units</Text>
       <View style={styles.optionGroup}>
         <Option
@@ -80,6 +94,101 @@ export function SettingsScreen() {
         />
       </View>
     </ScrollView>
+  );
+}
+
+function HomeChargerSection() {
+  const { homeCharger, setHomeCharger } = useHomeCharger();
+  const { coords: currentCoords } = useCurrentLocation();
+  const [address, setAddress] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const saveAddress = async () => {
+    if (!address.trim()) {
+      setError("Enter an address first.");
+      return;
+    }
+    setIsSaving(true);
+    setError(null);
+    try {
+      const result = await geocodeLocation(address.trim());
+      if (!result) {
+        setError(`Couldn't find "${address.trim()}".`);
+        return;
+      }
+      setHomeCharger(result);
+      setAddress("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't look up that address.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const useCurrentLocationAsHome = () => {
+    if (!currentCoords) {
+      setError("Couldn't get your current location.");
+      return;
+    }
+    setError(null);
+    setHomeCharger({ ...currentCoords, label: "Current location" });
+  };
+
+  if (homeCharger) {
+    return (
+      <View style={styles.homeChargerGroup}>
+        <View style={styles.homeChargerSet}>
+          <Text style={styles.homeChargerIcon}>🔴</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.homeChargerLabel}>Home charger set</Text>
+            <Text style={styles.homeChargerAddress} numberOfLines={2}>
+              {homeCharger.label}
+            </Text>
+          </View>
+        </View>
+        <Pressable style={styles.removeButton} onPress={() => setHomeCharger(null)}>
+          <Text style={styles.removeButtonText}>Remove</Text>
+        </Pressable>
+        <Text style={styles.hint}>Shown as a red pin on the map.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.homeChargerGroup}>
+      <TextInput
+        style={styles.input}
+        placeholder="Home address"
+        placeholderTextColor="#8A8A8A"
+        value={address}
+        onChangeText={setAddress}
+        onSubmitEditing={saveAddress}
+        returnKeyType="done"
+      />
+      <View style={styles.homeChargerButtonRow}>
+        <Pressable style={styles.secondaryButton} onPress={useCurrentLocationAsHome}>
+          <Text style={styles.secondaryButtonText}>Use my location</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
+          onPress={saveAddress}
+          disabled={isSaving}
+        >
+          {isSaving ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.saveButtonText}>Save</Text>
+          )}
+        </Pressable>
+      </View>
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <Text style={styles.hint}>
+        If you have a charger installed at home, set its location here to
+        show it on the map as a red pin, easy to tell apart from public
+        chargers.
+      </Text>
+    </View>
   );
 }
 
@@ -153,4 +262,57 @@ const styles = StyleSheet.create({
   optionLabelSelected: { color: "#0B3B36" },
   optionDescription: { fontSize: 12, color: "#6A6A6A", marginTop: 2 },
   checkmark: { fontSize: 18, fontWeight: "700", color: "#0B3B36" },
+  homeChargerGroup: { paddingHorizontal: 16, gap: 8 },
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: "#111",
+  },
+  homeChargerButtonRow: { flexDirection: "row", gap: 8 },
+  secondaryButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#0B3B36",
+    borderRadius: 10,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  secondaryButtonText: { color: "#0B3B36", fontWeight: "700", fontSize: 14 },
+  saveButton: {
+    flex: 1,
+    backgroundColor: "#0B3B36",
+    borderRadius: 10,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  saveButtonDisabled: { opacity: 0.7 },
+  saveButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 },
+  errorText: { color: "#B00020", fontSize: 13 },
+  homeChargerSet: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  homeChargerIcon: { fontSize: 20 },
+  homeChargerLabel: { fontSize: 15, fontWeight: "600", color: "#111" },
+  homeChargerAddress: { fontSize: 12, color: "#6A6A6A", marginTop: 2 },
+  removeButton: {
+    borderWidth: 1,
+    borderColor: "#B00020",
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  removeButtonText: { color: "#B00020", fontWeight: "700", fontSize: 14 },
 });
