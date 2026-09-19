@@ -1,16 +1,16 @@
-import * as Notifications from "expo-notifications";
 import { useCallback } from "react";
 import { Platform } from "react-native";
 import { fetchChargersByIds } from "../api/openChargeMap";
 import { useFavorites } from "../context/FavoritesContext";
-import { FAVORITE_ALERTS_CHANNEL_ID, useNotificationsSettings } from "../context/NotificationsContext";
+import { scheduleFavoriteAlertNotification, useNotificationsSettings } from "../context/NotificationsContext";
 import { describeConnectionStatus, summarizeConnectionStatus } from "../utils/chargerStatus";
 
 /** Returns a function that re-fetches every favorited station and fires a
  * local notification for any whose connector status has changed since it
  * was last checked, then updates the cached favorite so the same change
  * isn't notified again. No-ops when the setting is off or unsupported
- * (web). Meant to be called when the Favorites screen gains focus. */
+ * (web, or a native runtime without expo-notifications' native module).
+ * Meant to be called when the Favorites screen gains focus. */
 export function useFavoritesStatusCheck() {
   const { favorites, updateFavorite } = useFavorites();
   const { favoriteAlertsEnabled } = useNotificationsSettings();
@@ -31,13 +31,10 @@ export function useFavoritesStatusCheck() {
       if (!cached) continue;
 
       if (summarizeConnectionStatus(cached) !== summarizeConnectionStatus(station)) {
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: `${station.title} status changed`,
-            body: describeConnectionStatus(station),
-          },
-          trigger: { channelId: FAVORITE_ALERTS_CHANNEL_ID } as Notifications.NotificationTriggerInput,
-        }).catch(() => {});
+        await scheduleFavoriteAlertNotification(
+          `${station.title} status changed`,
+          describeConnectionStatus(station)
+        );
       }
       updateFavorite(station);
     }

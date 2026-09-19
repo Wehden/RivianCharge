@@ -40,8 +40,12 @@ break doubles as a detour.
   Favorites tab re-checks each favorited charger's connector status
   against Open Charge Map, and sends a local notification naming what
   changed if it's different from last time. Requires notification
-  permission and isn't available in the web preview - use Expo Go on
-  iOS/Android.
+  permission, and needs a real native build - not supported in the web
+  preview, and not supported in Expo Go on Android either, since Expo Go
+  dropped `expo-notifications`' native module there starting SDK 53. Turning
+  the setting on in an unsupported environment shows an explanation instead
+  of silently doing nothing; try it in a custom development build (`eas
+  build --profile development`) instead.
 - **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
   including the map markers and route line, follows your choice. System
   mode follows the device's OS-level light/dark setting automatically.

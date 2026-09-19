@@ -45,12 +45,16 @@ export function SettingsScreen() {
 
   const handleToggleFavoriteAlerts = async (enabled: boolean) => {
     setNotificationsError(null);
-    const applied = await setFavoriteAlertsEnabled(enabled);
-    if (enabled && !applied) {
+    const result = await setFavoriteAlertsEnabled(enabled);
+    if (result === "unavailable") {
       setNotificationsError(
         Platform.OS === "web"
           ? "Not available in the web preview - try this in Expo Go on iOS/Android."
-          : "Notifications permission was denied. Enable it for this app in your device settings to use this."
+          : "Not available in this app build - Expo Go on Android removed local notification support in SDK 53. This needs a custom development build instead (see README)."
+      );
+    } else if (result === "permission-denied") {
+      setNotificationsError(
+        "Notifications permission was denied. Enable it for this app in your device settings to use this."
       );
     }
   };
