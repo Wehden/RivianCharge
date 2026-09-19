@@ -1,10 +1,14 @@
 import React from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SightseeingSpot } from "../types";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceMeters } from "../utils/format";
 
 export function SightseeingCard({ spot }: { spot: SightseeingSpot }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { unit } = useUnits();
   return (
     <Pressable style={styles.card} onPress={() => Linking.openURL(spot.wikipediaUrl)}>
@@ -30,25 +34,27 @@ export function SightseeingCard({ spot }: { spot: SightseeingSpot }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 10,
-    marginHorizontal: 16,
-    marginVertical: 6,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  thumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: "#EEE" },
-  thumbPlaceholder: { alignItems: "center", justifyContent: "center" },
-  thumbPlaceholderText: { fontSize: 22 },
-  info: { flex: 1, marginLeft: 10, justifyContent: "center" },
-  title: { fontSize: 15, fontWeight: "700", color: "#111" },
-  distance: { fontSize: 12, color: "#6A6A6A", marginTop: 2 },
-  extract: { fontSize: 12, color: "#3A3A3A", marginTop: 4 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 10,
+      marginHorizontal: 16,
+      marginVertical: 6,
+      shadowColor: "#000",
+      shadowOpacity: 0.06,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    thumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: colors.surfaceMuted },
+    thumbPlaceholder: { alignItems: "center", justifyContent: "center" },
+    thumbPlaceholderText: { fontSize: 22 },
+    info: { flex: 1, marginLeft: 10, justifyContent: "center" },
+    title: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },
+    distance: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    extract: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  });
+}

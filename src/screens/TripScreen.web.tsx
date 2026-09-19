@@ -2,9 +2,13 @@ import React from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 
 export function TripScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const {
     fromText,
     setFromText,
@@ -45,13 +49,15 @@ export function TripScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F6F5" },
-  webBanner: {
-    backgroundColor: "#FFF4E5",
-    color: "#7A4A00",
-    fontSize: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    webBanner: {
+      backgroundColor: colors.warningBg,
+      color: colors.warning,
+      fontSize: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+  });
+}

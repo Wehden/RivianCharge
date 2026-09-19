@@ -34,6 +34,10 @@ interface LeafletMapProps {
   onMarkerPress?: (id: string) => void;
   onRegionChange?: (center: Coordinates) => void;
   style?: StyleProp<ViewStyle>;
+  /** Baked into the page's HTML once at mount (like initialCenter/Zoom) -
+   * changing it later won't recolor an already-mounted map, since that
+   * would require reloading the WebView and losing the user's pan/zoom. */
+  initialPolylineColor?: string;
 }
 
 export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function LeafletMap(
@@ -46,6 +50,7 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     onMarkerPress,
     onRegionChange,
     style,
+    initialPolylineColor = "#0B3B36",
   },
   ref
 ) {
@@ -100,14 +105,14 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     <WebView
       ref={webviewRef}
       originWhitelist={["*"]}
-      source={{ html: buildHtml(initialCenter, initialZoom) }}
+      source={{ html: buildHtml(initialCenter, initialZoom, initialPolylineColor) }}
       style={style}
       onMessage={handleMessage}
     />
   );
 });
 
-function buildHtml(center: Coordinates, zoom: number): string {
+function buildHtml(center: Coordinates, zoom: number, polylineColor: string): string {
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -116,7 +121,7 @@ function buildHtml(center: Coordinates, zoom: number): string {
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; }
     .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
-    .leaflet-popup-content a.rc-details { color: #0B3B36; font-weight: 600; text-decoration: none; }
+    .leaflet-popup-content a.rc-details { color: ${polylineColor}; font-weight: 600; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -178,7 +183,7 @@ function buildHtml(center: Coordinates, zoom: number): string {
       if (coords.length > 0) {
         polylineLayer = L.polyline(
           coords.map(function (c) { return [c.latitude, c.longitude]; }),
-          { color: '#0B3B36', weight: 4 }
+          { color: '${polylineColor}', weight: 4 }
         ).addTo(map);
       }
     };

@@ -7,6 +7,8 @@ import { SightseeingCard } from "./SightseeingCard";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, SightseeingSpot } from "../types";
 import { VEHICLE_LABELS } from "../constants/rivian";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useVehicle } from "../context/VehicleContext";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -19,6 +21,8 @@ export function TripResults({
   sightseeing: SightseeingSpot[];
 }) {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { vehicle } = useVehicle();
   const vehicleLabel = VEHICLE_LABELS[vehicle];
 
@@ -51,14 +55,16 @@ export function TripResults({
   );
 }
 
-const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111",
-    paddingHorizontal: 16,
-    marginTop: 16,
-    marginBottom: 4,
-  },
-  emptyText: { fontSize: 13, color: "#6A6A6A", paddingHorizontal: 16 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: colors.textPrimary,
+      paddingHorizontal: 16,
+      marginTop: 16,
+      marginBottom: 4,
+    },
+    emptyText: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 16 },
+  });
+}

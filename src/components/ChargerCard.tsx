@@ -1,6 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChargerStation } from "../types";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import { VEHICLE_LABELS } from "../constants/rivian";
@@ -14,6 +16,8 @@ export function ChargerCard({
   station: ChargerStation;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { unit } = useUnits();
   const { vehicle } = useVehicle();
   const vehicleLabel = VEHICLE_LABELS[vehicle];
@@ -58,27 +62,29 @@ export function ChargerCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 14,
-    marginHorizontal: 16,
-    marginVertical: 6,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontSize: 16, fontWeight: "700", color: "#111", flexShrink: 1 },
-  distance: { fontSize: 13, color: "#6A6A6A", marginLeft: 8 },
-  subtitle: { fontSize: 13, color: "#3A3A3A", marginTop: 2 },
-  address: { fontSize: 13, color: "#6A6A6A", marginTop: 2 },
-  footer: { flexDirection: "row", marginTop: 8 },
-  compatPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  compatPillYes: { backgroundColor: "#1F8A5C" },
-  compatPillNo: { backgroundColor: "#B0B0B0" },
-  compatPillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 14,
+      marginHorizontal: 16,
+      marginVertical: 6,
+      shadowColor: "#000",
+      shadowOpacity: 0.06,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    title: { fontSize: 16, fontWeight: "700", color: colors.textPrimary, flexShrink: 1 },
+    distance: { fontSize: 13, color: colors.textMuted, marginLeft: 8 },
+    subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    address: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+    footer: { flexDirection: "row", marginTop: 8 },
+    compatPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    compatPillYes: { backgroundColor: colors.success },
+    compatPillNo: { backgroundColor: colors.textMuted },
+    compatPillText: { color: colors.brandText, fontSize: 12, fontWeight: "600" },
+  });
+}

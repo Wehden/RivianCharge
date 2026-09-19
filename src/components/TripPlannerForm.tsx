@@ -8,6 +8,8 @@ import {
   View,
 } from "react-native";
 import { RouteInfo } from "../types";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceKm } from "../utils/format";
 
@@ -38,6 +40,8 @@ export function TripPlannerForm({
   onSelectRoute,
   isSwitchingRoute,
 }: TripPlannerFormProps) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { unit } = useUnits();
   const route = routes[selectedRouteIndex] ?? null;
   const fastestIndex = routes.reduce(
@@ -50,7 +54,7 @@ export function TripPlannerForm({
       <TextInput
         style={styles.input}
         placeholder="From (leave blank to use your location)"
-        placeholderTextColor="#8A8A8A"
+        placeholderTextColor={colors.textMuted}
         value={fromText}
         onChangeText={onChangeFromText}
         returnKeyType="next"
@@ -58,7 +62,7 @@ export function TripPlannerForm({
       <TextInput
         style={styles.input}
         placeholder="To"
-        placeholderTextColor="#8A8A8A"
+        placeholderTextColor={colors.textMuted}
         value={toText}
         onChangeText={onChangeToText}
         returnKeyType="go"
@@ -70,7 +74,7 @@ export function TripPlannerForm({
         disabled={isPlanning}
       >
         {isPlanning ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
+          <ActivityIndicator size="small" color={colors.brandText} />
         ) : (
           <Text style={styles.buttonText}>Plan Route</Text>
         )}
@@ -100,7 +104,7 @@ export function TripPlannerForm({
       ) : null}
 
       {isSwitchingRoute ? (
-        <ActivityIndicator size="small" color="#0B3B36" style={{ alignSelf: "flex-start" }} />
+        <ActivityIndicator size="small" color={colors.brand} style={{ alignSelf: "flex-start" }} />
       ) : route ? (
         <>
           <Text style={styles.summary}>
@@ -124,39 +128,41 @@ function formatDuration(minutes: number): string {
   return `${hours} hr ${mins} min`;
 }
 
-const styles = StyleSheet.create({
-  container: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 8 },
-  input: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: "#111",
-  },
-  button: {
-    backgroundColor: "#0B3B36",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
-  error: { color: "#B00020", fontSize: 13 },
-  routeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  routeChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
-    backgroundColor: "#FFFFFF",
-  },
-  routeChipActive: { backgroundColor: "#0B3B36", borderColor: "#0B3B36" },
-  routeChipText: { fontSize: 13, fontWeight: "600", color: "#3A3A3A" },
-  routeChipTextActive: { color: "#FFFFFF" },
-  summary: { fontSize: 14, fontWeight: "600", color: "#3A3A3A" },
-  ferry: { fontSize: 13, color: "#0B6E8C", fontWeight: "600" },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 8 },
+    input: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 15,
+      color: colors.textPrimary,
+    },
+    button: {
+      backgroundColor: colors.brand,
+      borderRadius: 10,
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    buttonDisabled: { opacity: 0.7 },
+    buttonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
+    error: { color: colors.danger, fontSize: 13 },
+    routeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    routeChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    routeChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+    routeChipText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+    routeChipTextActive: { color: colors.brandText },
+    summary: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+    ferry: { fontSize: 13, color: colors.accentBlue, fontWeight: "600" },
+  });
+}

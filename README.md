@@ -36,6 +36,9 @@ break doubles as a detour.
   in its label.
 - **Units setting** (metric/imperial, in Settings), applied throughout.
 - **Favorites**, saved on-device, for chargers you want to find again.
+- **Appearance setting** (System/Light/Dark, in Settings) - the whole app,
+  including the map markers and route line, follows your choice. System
+  mode follows the device's OS-level light/dark setting automatically.
 
 ## Tech stack
 

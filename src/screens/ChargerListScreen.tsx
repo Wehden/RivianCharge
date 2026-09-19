@@ -14,11 +14,15 @@ import {
   RIVIAN_DC_FAST_CONNECTOR_IDS,
   USEFUL_DC_FAST_MIN_KW,
 } from "../constants/rivian";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function ChargerListScreen() {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { coords, isLoading: isLocating } = useCurrentLocation();
   const [chargers, setChargers] = useState<ChargerStation[]>([]);
   const [selectedConnectorIds, setSelectedConnectorIds] = useState<number[]>([
@@ -89,7 +93,7 @@ export function ChargerListScreen() {
 
       {isLocating || (isLoading && chargers.length === 0) ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#0B3B36" />
+          <ActivityIndicator size="large" color={colors.brand} />
         </View>
       ) : (
         <FlatList
@@ -112,16 +116,18 @@ export function ChargerListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F6F5" },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-  banner: {
-    backgroundColor: "#FFF4E5",
-    color: "#7A4A00",
-    fontSize: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  hint: { fontSize: 12, color: "#6A6A6A", paddingHorizontal: 16, paddingBottom: 4 },
-  emptyText: { textAlign: "center", marginTop: 40, color: "#6A6A6A" },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    centered: { flex: 1, alignItems: "center", justifyContent: "center" },
+    banner: {
+      backgroundColor: colors.warningBg,
+      color: colors.warning,
+      fontSize: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 6,
+    },
+    hint: { fontSize: 12, color: colors.textMuted, paddingHorizontal: 16, paddingBottom: 4 },
+    emptyText: { textAlign: "center", marginTop: 40, color: colors.textMuted },
+  });
+}

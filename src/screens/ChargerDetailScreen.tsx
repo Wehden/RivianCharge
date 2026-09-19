@@ -14,6 +14,8 @@ import { ConnectorBadge } from "../components/ConnectorBadge";
 import { SightseeingCard } from "../components/SightseeingCard";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useFavorites } from "../context/FavoritesContext";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { useVehicle } from "../context/VehicleContext";
 import { VEHICLE_LABELS, getNativeConnectorId } from "../constants/rivian";
 import { RootStackParamList } from "../navigation/types";
@@ -25,6 +27,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "ChargerDetail">;
 
 export function ChargerDetailScreen({ route }: Props) {
   const { station } = route.params;
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { vehicle, modelYear } = useVehicle();
   const vehicleLabel =
@@ -103,7 +107,7 @@ export function ChargerDetailScreen({ route }: Props) {
         <Text
           style={[
             styles.compatBannerIcon,
-            { color: isCompatible ? "#1F8A5C" : "#8A2E2E" },
+            { color: isCompatible ? colors.success : colors.danger },
           ]}
         >
           {isCompatible ? "✓" : "✕"}
@@ -153,57 +157,59 @@ export function ChargerDetailScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F6F5" },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  title: { fontSize: 22, fontWeight: "800", color: "#111", flex: 1, marginRight: 12 },
-  favoriteIcon: { fontSize: 28, color: "#0B3B36" },
-  operator: { fontSize: 14, color: "#3A3A3A", paddingHorizontal: 16, marginTop: 4 },
-  address: { fontSize: 14, color: "#6A6A6A", paddingHorizontal: 16, marginTop: 4 },
-  cost: { fontSize: 14, color: "#3A3A3A", paddingHorizontal: 16, marginTop: 8 },
-  compatBanner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    marginHorizontal: 16,
-    marginTop: 16,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  compatBannerYes: { backgroundColor: "#E4F5EC", borderColor: "#1F8A5C" },
-  compatBannerNo: { backgroundColor: "#F1F1F1", borderColor: "#D0D0D0" },
-  compatBannerIcon: { fontSize: 18, fontWeight: "700", marginTop: 1 },
-  compatBannerText: { flex: 1 },
-  compatBannerTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
-  compatBannerSubtitle: { fontSize: 13, color: "#3A3A3A", marginTop: 2 },
-  directionsButton: {
-    backgroundColor: "#0B3B36",
-    marginHorizontal: 16,
-    marginTop: 16,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  directionsButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111",
-    paddingHorizontal: 16,
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 16,
-  },
-  emptyText: { fontSize: 13, color: "#6A6A6A", paddingHorizontal: 16 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      paddingHorizontal: 16,
+      paddingTop: 16,
+    },
+    title: { fontSize: 22, fontWeight: "800", color: colors.textPrimary, flex: 1, marginRight: 12 },
+    favoriteIcon: { fontSize: 28, color: colors.brand },
+    operator: { fontSize: 14, color: colors.textSecondary, paddingHorizontal: 16, marginTop: 4 },
+    address: { fontSize: 14, color: colors.textMuted, paddingHorizontal: 16, marginTop: 4 },
+    cost: { fontSize: 14, color: colors.textSecondary, paddingHorizontal: 16, marginTop: 8 },
+    compatBanner: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 10,
+      marginHorizontal: 16,
+      marginTop: 16,
+      padding: 12,
+      borderRadius: 10,
+      borderWidth: 1,
+    },
+    compatBannerYes: { backgroundColor: colors.successBg, borderColor: colors.success },
+    compatBannerNo: { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+    compatBannerIcon: { fontSize: 18, fontWeight: "700", marginTop: 1 },
+    compatBannerText: { flex: 1 },
+    compatBannerTitle: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },
+    compatBannerSubtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    directionsButton: {
+      backgroundColor: colors.brand,
+      marginHorizontal: 16,
+      marginTop: 16,
+      paddingVertical: 12,
+      borderRadius: 10,
+      alignItems: "center",
+    },
+    directionsButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: colors.textPrimary,
+      paddingHorizontal: 16,
+      marginTop: 24,
+      marginBottom: 8,
+    },
+    badgeRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      paddingHorizontal: 16,
+    },
+    emptyText: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 16 },
+  });
+}

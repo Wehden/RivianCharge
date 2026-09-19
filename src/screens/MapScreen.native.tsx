@@ -8,6 +8,8 @@ import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { useHomeCharger } from "../context/HomeChargerContext";
+import { ThemeColors } from "../constants/theme";
+import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation, Coordinates, SightseeingSpot } from "../types";
 import {
@@ -23,6 +25,8 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { coords, isLoading: isLocating, errorMessage } = useCurrentLocation();
   const { homeCharger } = useHomeCharger();
   const mapRef = useRef<LeafletMapHandle>(null);
@@ -95,7 +99,7 @@ export function MapScreen() {
       id: `charger-${station.id}`,
       latitude: station.latitude,
       longitude: station.longitude,
-      color: isRivianDCFastCompatible(station) ? "#1F8A5C" : "#B0B0B0",
+      color: isRivianDCFastCompatible(station) ? colors.success : colors.textMuted,
       title: station.title,
       subtitle: station.operatorTitle ?? "Unknown operator",
       navigable: true,
@@ -105,7 +109,7 @@ export function MapScreen() {
           id: `spot-${spot.pageId}`,
           latitude: spot.latitude,
           longitude: spot.longitude,
-          color: "#D9822B",
+          color: colors.accentOrange,
           title: spot.title,
           subtitle: "Sightseeing",
         }))
@@ -116,14 +120,14 @@ export function MapScreen() {
             id: "home-charger",
             latitude: homeCharger.latitude,
             longitude: homeCharger.longitude,
-            color: "#D0342C",
+            color: colors.danger,
             title: `Home charger · ${CONNECTOR_LABELS[homeCharger.connectorId]}`,
             subtitle: homeCharger.label,
           },
         ]
       : [];
     return [...chargerMarkers, ...spotMarkers, ...homeMarker];
-  }, [chargers, showSightseeing, spots, homeCharger]);
+  }, [chargers, showSightseeing, spots, homeCharger, colors]);
 
   const stationsById = useMemo(() => {
     const map = new Map<number, ChargerStation>();
@@ -150,7 +154,7 @@ export function MapScreen() {
   if (!center) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#0B3B36" />
+        <ActivityIndicator size="large" color={colors.brand} />
         <Text style={styles.loadingText}>
           {isLocating ? "Finding your location…" : "Loading map…"}
         </Text>
@@ -174,6 +178,7 @@ export function MapScreen() {
           ref={mapRef}
           style={styles.map}
           initialCenter={center}
+          initialPolylineColor={colors.brand}
           userLocation={coords}
           markers={markers}
           onMarkerPress={handleMarkerPress}
@@ -191,7 +196,7 @@ export function MapScreen() {
 
         {isLoadingChargers ? (
           <View style={styles.loadingPill}>
-            <ActivityIndicator size="small" color="#0B3B36" />
+            <ActivityIndicator size="small" color={colors.brand} />
             <Text style={styles.loadingPillText}>Loading chargers…</Text>
           </View>
         ) : null}
@@ -200,50 +205,52 @@ export function MapScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F6F5" },
-  mapContainer: { flex: 1 },
-  map: { flex: 1 },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { marginTop: 8, color: "#3A3A3A" },
-  banner: {
-    backgroundColor: "#FFF4E5",
-    color: "#7A4A00",
-    fontSize: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  recenterButton: {
-    position: "absolute",
-    bottom: 20,
-    right: 16,
-    backgroundColor: "#FFFFFF",
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  recenterButtonText: { fontSize: 18 },
-  loadingPill: {
-    position: "absolute",
-    bottom: 20,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    gap: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  loadingPillText: { fontSize: 12, color: "#3A3A3A" },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    mapContainer: { flex: 1 },
+    map: { flex: 1 },
+    centered: { flex: 1, alignItems: "center", justifyContent: "center" },
+    loadingText: { marginTop: 8, color: colors.textSecondary },
+    banner: {
+      backgroundColor: colors.warningBg,
+      color: colors.warning,
+      fontSize: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 6,
+    },
+    recenterButton: {
+      position: "absolute",
+      bottom: 20,
+      right: 16,
+      backgroundColor: colors.surface,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOpacity: 0.15,
+      shadowRadius: 6,
+      elevation: 3,
+    },
+    recenterButtonText: { fontSize: 18 },
+    loadingPill: {
+      position: "absolute",
+      bottom: 20,
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 999,
+      gap: 8,
+      shadowColor: "#000",
+      shadowOpacity: 0.1,
+      shadowRadius: 6,
+      elevation: 3,
+    },
+    loadingPillText: { fontSize: 12, color: colors.textSecondary },
+  });
+}
