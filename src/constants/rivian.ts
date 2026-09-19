@@ -11,14 +11,26 @@ export const VEHICLE_LABELS: Record<RivianModel, string> = {
 // Open Charge Map ConnectionTypeID values, confirmed against OCM's own
 // reference data (openchargemap/ocm-app: src/assets/data/CoreReferenceData.json).
 export const CONNECTOR_IDS = {
-  CCS1: 32, // "CCS (Type 1)" - Rivian's native DC fast charge port in North America (R1T/R1S/R2 all use it)
-  NACS: 27, // "NACS / Tesla Supercharger" - usable via Rivian's NACS adapter, sold for both R1 and R2
-  J1772: 1, // "Type 1 (J1772)" - AC Level 2, usable via the CCS1 port
+  CCS1: 32, // "CCS (Type 1)"
+  NACS: 27, // "NACS / Tesla Supercharger"
+  J1772: 1, // "Type 1 (J1772)" - AC Level 2, usable via either DC port above
 } as const;
 
-// DC fast chargers every current/announced Rivian model can use: natively
-// via CCS1, or via Rivian's official NACS adapter. R1T, R1S, and R2 all
-// share this same charge port and adapter strategy, so this filter doesn't
+// Rivian's charge-port strategy changed for the 2026 model year: R2 launches
+// with a native NACS port (CCS1 usable via Rivian's Combo CCS1 adapter) -
+// the reverse of pre-MY2026 R1T/R1S, which have a native CCS1 port (NACS
+// usable via Rivian's NACS adapter). Rivian has also said MY2026 R1T/R1S
+// switch to native NACS too, but this app doesn't ask for model year, so
+// R1T/R1S here assume the common pre-2026 CCS1-native configuration.
+export const NATIVE_CONNECTOR_ID: Record<RivianModel, number> = {
+  r1t: CONNECTOR_IDS.CCS1,
+  r1s: CONNECTOR_IDS.CCS1,
+  r2: CONNECTOR_IDS.NACS,
+};
+
+// DC fast chargers every current/announced Rivian model can use, one way or
+// the other: CCS1 and NACS are both usable on every model - natively on
+// one, via Rivian's official adapter on the other - so this filter doesn't
 // need to vary by model. This is the primary compatibility filter for the app.
 export const RIVIAN_DC_FAST_CONNECTOR_IDS: number[] = [CONNECTOR_IDS.CCS1, CONNECTOR_IDS.NACS];
 
@@ -30,9 +42,11 @@ export const RIVIAN_ALL_COMPATIBLE_CONNECTOR_IDS = [
   ...RIVIAN_AC_CONNECTOR_IDS,
 ];
 
+// Not vehicle-specific (whether a connector needs an adapter depends on
+// which model - see NATIVE_CONNECTOR_ID), so these stay adapter-agnostic.
 export const CONNECTOR_LABELS: Record<number, string> = {
   [CONNECTOR_IDS.CCS1]: "CCS1",
-  [CONNECTOR_IDS.NACS]: "NACS (adapter)",
+  [CONNECTOR_IDS.NACS]: "NACS",
   [CONNECTOR_IDS.J1772]: "J1772 (L2)",
 };
 

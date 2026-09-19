@@ -15,7 +15,7 @@ import { SightseeingCard } from "../components/SightseeingCard";
 import { fetchNearbySightseeing } from "../api/wikipedia";
 import { useFavorites } from "../context/FavoritesContext";
 import { useVehicle } from "../context/VehicleContext";
-import { VEHICLE_LABELS } from "../constants/rivian";
+import { NATIVE_CONNECTOR_ID, VEHICLE_LABELS } from "../constants/rivian";
 import { RootStackParamList } from "../navigation/types";
 import { SightseeingSpot } from "../types";
 import { getRivianCompatibleConnections } from "../utils/chargerCompat";
@@ -112,9 +112,11 @@ export function ChargerDetailScreen({ route }: Props) {
           </Text>
           <Text style={styles.compatBannerSubtitle}>
             {isCompatible
-              ? `DC fast charge via ${bestConnection?.connectionTypeTitle} · up to ${formatPowerKW(
-                  bestConnection?.powerKW ?? null
-                )}`
+              ? `DC fast charge via ${bestConnection?.connectionTypeTitle} (${
+                  bestConnection?.connectionTypeId === NATIVE_CONNECTOR_ID[vehicle]
+                    ? "native"
+                    : "adapter needed"
+                }) · up to ${formatPowerKW(bestConnection?.powerKW ?? null)}`
               : otherConnectorTitles.length > 0
                 ? `No CCS1 or NACS port here - only ${otherConnectorTitles.join(", ")}`
                 : "No CCS1 or NACS port reported here"}

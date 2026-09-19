@@ -2,7 +2,13 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
-import { RIVIAN_ESTIMATED_PEAK_DC_KW, RIVIAN_MODELS, VEHICLE_LABELS } from "../constants/rivian";
+import {
+  CONNECTOR_LABELS,
+  NATIVE_CONNECTOR_ID,
+  RIVIAN_ESTIMATED_PEAK_DC_KW,
+  RIVIAN_MODELS,
+  VEHICLE_LABELS,
+} from "../constants/rivian";
 
 export function SettingsScreen() {
   const { unit, setUnit } = useUnits();
@@ -16,17 +22,21 @@ export function SettingsScreen() {
           <Option
             key={model}
             label={VEHICLE_LABELS[model]}
-            description={`Up to ~${RIVIAN_ESTIMATED_PEAK_DC_KW[model].maxPack} kW DC fast charging (est., Max pack)`}
+            description={`${CONNECTOR_LABELS[NATIVE_CONNECTOR_ID[model]]} native · up to ~${
+              RIVIAN_ESTIMATED_PEAK_DC_KW[model].maxPack
+            } kW DC fast charging (est., Max pack)`}
             selected={vehicle === model}
             onPress={() => setVehicle(model)}
           />
         ))}
       </View>
       <Text style={styles.hint}>
-        R1T, R1S, and R2 all use the same CCS1 charge port and Rivian's NACS
-        adapter, so this doesn't change which chargers show up - just which
-        vehicle the app refers to in labels, and the estimated max charge
-        rate shown above.
+        R2 has a native NACS port (CCS1 via Rivian's adapter); R1T/R1S
+        (pre-2026 models) have a native CCS1 port (NACS via Rivian's
+        adapter). Either way, both connector types work on every model, so
+        this doesn't change which chargers show up - just which vehicle the
+        app refers to in labels, and the native-vs-adapter info shown for a
+        charger.
       </Text>
 
       <Text style={styles.sectionTitle}>Units</Text>
