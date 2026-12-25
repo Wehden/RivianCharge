@@ -31,6 +31,7 @@ import { haversineDistanceKm } from "../utils/distance";
 import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { formatClockTime, formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { clampPercent, percentUsed } from "../utils/energy";
+import { SpeedLimitSign } from "../components/SpeedLimitSign";
 import { LaneGuidance } from "../components/LaneGuidance";
 import { maneuverRotation } from "../utils/instructions";
 
@@ -65,7 +66,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const [foundStops, setFoundStops] = useState<ChargerStation[]>(NO_STOPS);
   const stops = passedStops ?? foundStops;
 
-  const { status, errorMessage, position, heading, route, guidance, nextStop, upcomingStops, isRerouting, isBackgroundTracking, travelledM } =
+  const { status, errorMessage, position, heading, route, guidance, nextStop, upcomingStops, isRerouting, isBackgroundTracking, travelledM, speedKmh, speedLimitKmh } =
     useTurnByTurn({
     initialRoute: plannedRoute,
     destination,
@@ -256,6 +257,11 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
           )}
         </View>
         {showLanes && upcoming?.lanes ? <LaneGuidance lanes={upcoming.lanes} /> : null}
+        {status === "navigating" && speedLimitKmh != null ? (
+          <View style={styles.speedSign}>
+            <SpeedLimitSign limitKmh={speedLimitKmh} speedKmh={speedKmh} unit={unit} />
+          </View>
+        ) : null}
         <View style={styles.sideButtons} pointerEvents="box-none">
           <MapButton
             icon={voiceEnabled ? "volume-high" : "volume-mute"}
@@ -445,6 +451,7 @@ function createStyles(colors: ThemeColors) {
     container: { flex: 1, backgroundColor: colors.background },
     map: { flex: 1 },
     topOverlay: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 10 },
+    speedSign: { alignSelf: "flex-start" },
     sideButtons: { alignSelf: "flex-end", gap: 10 },
     banner: {
       backgroundColor: colors.brand,

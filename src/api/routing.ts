@@ -1,4 +1,5 @@
 import { parseLanes } from "../utils/lanes";
+import { parseMaxspeed } from "../utils/speedLimit";
 import { Coordinates, FerrySegment, GeocodeResult, NavStep, RouteInfo } from "../types";
 import { buildInstruction } from "../utils/instructions";
 
@@ -56,6 +57,8 @@ export async function fetchRoutes(
     // free routing data this app uses.
     steps: "true",
     alternatives: "true",
+    // Posted speed limits, per route segment, for the navigation sign.
+    annotations: "maxspeed",
   });
 
   const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
@@ -97,9 +100,20 @@ export async function fetchRoutes(
         lanes: parseLanes(step.intersections?.[0]?.lanes),
       }));
 
+    // One entry per route segment. Only trusted if it lines up with the
+    // geometry; otherwise a mismatch would show the wrong limit.
+    const limits = (route.legs ?? []).flatMap((leg: any) =>
+      parseMaxspeed(leg.annotation?.maxspeed)
+    );
+    const speedLimits =
+      limits.length === coordinates.length - 1 && limits.some((v: number | null) => v != null)
+        ? limits
+        : undefined;
+
     return {
       coordinates,
       steps,
+      speedLimits,
       distanceKm: route.distance / 1000,
       durationMin: route.duration / 60,
       ferrySegments,

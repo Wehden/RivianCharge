@@ -80,4 +80,6 @@ export interface RouteInfo {
   distanceKm: number;
   durationMin: number;
   ferrySegments: FerrySegment[];
+  /** Posted limit in km/h for each route segment (null = unknown). Absent if the server gave none. */
+  speedLimits?: (number | null)[];
 }
