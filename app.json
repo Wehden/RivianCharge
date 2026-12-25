@@ -12,7 +12,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.wehden.rivianCharge",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Rivian.Charge uses your location to find nearby EV chargers and sightseeing stops."
+        "NSLocationWhenInUseUsageDescription": "Rivian.Charge uses your location to find nearby EV chargers and sightseeing stops.",
+        "UIBackgroundModes": [
+          "audio"
+        ]
       }
     },
     "android": {
@@ -24,7 +27,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -33,7 +42,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Rivian.Charge uses your location to find nearby EV chargers and sightseeing stops."
+          "locationWhenInUsePermission": "Rivian.Charge uses your location to find nearby EV chargers and sightseeing stops.",
+          "locationAlwaysAndWhenInUsePermission": "Rivian.Charge uses your location in the background so turn-by-turn navigation keeps working when the screen is off or another app is open.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [

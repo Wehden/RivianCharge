@@ -26,7 +26,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const mapRef = useRef<LeafletMapHandle>(null);
 
-  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting } =
+  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting, isBackgroundTracking } =
     useTurnByTurn({
     initialRoute: plannedRoute,
     destination,
@@ -157,6 +157,11 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
                 Arrive {eta}
                 {destinationLabel ? ` · ${destinationLabel}` : ""}
               </Text>
+              {!isBackgroundTracking && status === "navigating" ? (
+                <Text style={styles.footerSub}>
+                  Guidance pauses if you leave the app. Allow "Always" location to keep it running.
+                </Text>
+              ) : null}
             </>
           ) : null}
         </View>
