@@ -12,6 +12,7 @@ import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import { RIVIAN_ESTIMATED_PEAK_DC_KW } from "../constants/rivian";
 import { simulateTrip } from "../utils/tripEnergy";
+import { useChargePlan } from "../hooks/useChargePlan";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation } from "../types";
@@ -40,9 +41,10 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   // used for the distance driven since. Adjusting it re-bases the estimate.
   const [batteryBase, setBatteryBase] = useState({ percent: savedPercent, travelledM: 0 });
   const { vehicle } = useVehicle();
-  // Stops the user plans to charge at (station id -> target battery %).
-  const [plannedTargets, setPlannedTargets] = useState<Record<number, number>>({});
-  const [chargeTarget, setChargeTarget] = useState(80);
+  // Stops the user plans to charge at (station id -> target battery %),
+  // remembered between sessions for this destination.
+  const { plannedTargets, chargeTarget, togglePlanned, changeChargeTarget, clearPlan } =
+    useChargePlan(destination);
   const [foundStops, setFoundStops] = useState<ChargerStation[]>(NO_STOPS);
   const stops = passedStops ?? foundStops;
 
@@ -131,20 +133,6 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const stopArrivalPercent = nextStop ? sim.stops[0]?.arrivalPercent ?? null : null;
   const nextStopPlan = nextStop ? sim.stops[0] : null;
   const hasPlannedCharging = upcomingStops.some((s) => plannedTargets[s.station.id] != null);
-  const togglePlanned = (id: number) =>
-    setPlannedTargets((current) => {
-      const next = { ...current };
-      if (next[id] != null) delete next[id];
-      else next[id] = chargeTarget;
-      return next;
-    });
-  const changeChargeTarget = (delta: number) => {
-    const next = Math.max(50, Math.min(100, chargeTarget + delta));
-    setChargeTarget(next);
-    setPlannedTargets((current) =>
-      Object.fromEntries(Object.keys(current).map((id) => [id, next]))
-    );
-  };
 
   const stopEta = nextStop
     ? new Date(Date.now() + nextStop.etaMin * 60000).toLocaleTimeString([], {
@@ -152,6 +140,11 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         minute: "2-digit",
       })
     : null;
+
+  // The trip is done, so don't carry its charging plan into the next one.
+  useEffect(() => {
+    if (status === "arrived") clearPlan();
+  }, [status, clearPlan]);
 
   const upcoming = guidance?.upcoming;
   const isArrival = status === "arrived" || upcoming?.type === "arrive";
