@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchRoutes } from "../api/routing";
 import { startNavigationTracking, NavigationTracking } from "../tasks/navigationLocation";
 import { UnitSystem } from "../context/UnitsContext";
+import { laneSpeech } from "../utils/lanes";
 import { ChargerStation, Coordinates, NavStep, RouteInfo } from "../types";
 import { haversineDistanceKm } from "../utils/distance";
 import { cumulativeDistances, snapToRoute, stepPositions } from "../utils/routeProgress";
@@ -267,7 +268,12 @@ export function useTurnByTurn({
       if (Math.min(...due) <= 100) {
         say(instruction);
       } else {
-        say(`In ${spokenDistance(dist, unitRef.current)}, ${instruction}`);
+        const lanes = geo.route.steps[k].lanes;
+        const laneHint = lanes ? laneSpeech(lanes) : undefined;
+        say(
+          `In ${spokenDistance(dist, unitRef.current)}, ${instruction}` +
+            (laneHint ? `. ${laneHint}` : "")
+        );
       }
     };
 
