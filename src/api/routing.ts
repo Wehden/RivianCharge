@@ -13,7 +13,7 @@ const SUPPORTS_MAXSPEED = PROVIDERS.routingSupportsMaxspeed;
 // Nominatim's usage policy wants a User-Agent identifying the app. Browsers
 // silently drop this header on `fetch` (send Referer instead, which also
 // satisfies the policy), but native platforms honor it.
-const USER_AGENT = "RivianChargeApp/1.0 (https://github.com/Wehden/Rivian.Charge)";
+const USER_AGENT = "ChargeTrailApp/1.0 (https://github.com/Wehden/RivianCharge)";
 
 export async function geocodeLocation(query: string): Promise<GeocodeResult | null> {
   const params = new URLSearchParams({

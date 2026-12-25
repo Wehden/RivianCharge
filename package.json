@@ -1,5 +1,5 @@
 {
-  "name": "rivian-charge",
+  "name": "chargetrail",
   "version": "1.0.0",
   "description": "Find EV chargers compatible with the Rivian R1T, R1S, and R2, with nearby sightseeing stops for road trips.",
   "main": "index.ts",
