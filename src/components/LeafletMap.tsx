@@ -1,3 +1,4 @@
+import { PROVIDERS } from "../config/providers";
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleProp, ViewStyle } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
@@ -187,9 +188,9 @@ function buildHtml(
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var map = L.map('map').setView([${center.latitude}, ${center.longitude}], ${zoom});
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(${JSON.stringify(PROVIDERS.tileUrl)}, {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: ${JSON.stringify(PROVIDERS.tileAttribution)},
       className: '${tileClassName}'
     }).addTo(map);
 

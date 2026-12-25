@@ -14,6 +14,7 @@ export type RootStackParamList = {
   /** `fromHistory` makes the summary's button go back instead of to the tabs. */
   TripSummary: TripSummaryData & { fromHistory?: boolean };
   TripHistory: undefined;
+  About: undefined;
   Navigation: {
     destination: Coordinates;
     destinationLabel?: string;
