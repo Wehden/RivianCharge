@@ -117,7 +117,11 @@ export function TripScreen() {
           </View>
 
           <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>
-            <TripResults stops={plan.stops} sightseeing={plan.sightseeing} />
+            <TripResults
+              stops={plan.stops}
+              sightseeing={plan.sightseeing}
+              route={plan.routes[plan.selectedRouteIndex] ?? null}
+            />
           </ScrollView>
         </>
       ) : null}
