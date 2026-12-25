@@ -1,7 +1,20 @@
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomSheet } from "../components/BottomSheet";
+import { MapButton } from "../components/MapButton";
+import { useCurrentLocation } from "../hooks/useCurrentLocation";
+import { useUnits } from "../context/UnitsContext";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { CollapsibleSection } from "../components/CollapsibleSection";
 import { TripPlannerForm } from "../components/TripPlannerForm";
@@ -11,13 +24,19 @@ import { ChargerStation } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { useTripChargePlan } from "../hooks/useTripChargePlan";
-import { formatClockTime } from "../utils/format";
+import { formatClockTime, formatDistanceKm } from "../utils/format";
 import { buildPlanMarkers } from "../utils/planMarkers";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { openNavigation } from "../utils/navigation";
 
 const NO_STOPS: ChargerStation[] = [];
+
+function formatTripDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  return hours === 0 ? `${total} min` : `${hours} hr ${total % 60} min`;
+}
 
 export function TripScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -36,6 +55,13 @@ export function TripScreen() {
     selectRoute,
   } = useTripPlanner();
   const mapRef = useRef<LeafletMapHandle>(null);
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const { unit } = useUnits();
+  const { coords, isLoading: isLocating } = useCurrentLocation();
+  // The map mounts once we know where to center it (the hook falls back to a
+  // default area if location is denied).
+  const mapCenter = isLocating ? null : coords;
   const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
   const chargePlan = useTripChargePlan(selectedRoute, plan?.stops ?? NO_STOPS);
 
@@ -68,80 +94,132 @@ export function TripScreen() {
     return [...stopMarkers, ...spotMarkers];
   }, [plan, colors, chargePlan.placed, chargePlan.destinationPercent, selectedRoute, arrivalTime]);
 
+  const sheetPeek = 104;
+  const sheetHalf = Math.round(windowHeight * 0.45);
+  const sheetFull = Math.round(windowHeight * 0.78);
+  const totalMin = chargePlan.driveMin + chargePlan.totalChargeMin;
+  const destPct = chargePlan.destinationPercent;
+
   return (
     <View style={styles.container}>
-      <CollapsibleSection
-        id="trip-planner"
-        title="Plan a trip"
-        summary={toText.trim() ? `to ${toText.trim()}` : undefined}
-      >
-        <TripPlannerForm
-          fromText={fromText}
-          onChangeFromText={setFromText}
-          toText={toText}
-          onChangeToText={setToText}
-          onPlan={planTrip}
-          isPlanning={isPlanning}
-          error={error}
-          routes={plan?.routes ?? []}
-          selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
-          onSelectRoute={selectRoute}
-          isSwitchingRoute={isSwitchingRoute}
+      {mapCenter ? (
+        <LeafletMap
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          initialCenter={mapCenter}
+          initialZoom={selectedRoute ? 6 : 11}
+          initialPolylineColor={colors.brand}
+          initialScheme={scheme}
+          initialSurfaceColor={colors.surface}
+          initialTextColor={colors.textPrimary}
+          userLocation={coords}
+          markers={markers}
+          polyline={selectedRoute?.coordinates}
         />
-      </CollapsibleSection>
+      ) : (
+        <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={colors.brand} />
+      )}
+
+      <View style={[styles.topOverlay, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+        <View style={styles.formCard}>
+          <CollapsibleSection
+            id="trip-planner"
+            title="Plan a trip"
+            summary={toText.trim() ? `to ${toText.trim()}` : undefined}
+          >
+            <TripPlannerForm
+              fromText={fromText}
+              onChangeFromText={setFromText}
+              toText={toText}
+              onChangeToText={setToText}
+              onPlan={planTrip}
+              isPlanning={isPlanning}
+              error={error}
+              routes={plan?.routes ?? []}
+              selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+              onSelectRoute={selectRoute}
+              isSwitchingRoute={isSwitchingRoute}
+            />
+          </CollapsibleSection>
+        </View>
+        <View style={styles.sideButtons} pointerEvents="box-none">
+          {selectedRoute ? (
+            <MapButton
+              icon="git-compare-outline"
+              label="Show whole route"
+              onPress={() => mapRef.current?.fitToCoordinates(selectedRoute.coordinates)}
+            />
+          ) : null}
+          {coords ? (
+            <MapButton
+              icon="locate"
+              label="Center on my location"
+              onPress={() => mapRef.current?.recenter(coords, 13)}
+            />
+          ) : null}
+        </View>
+      </View>
 
       {plan && selectedRoute ? (
-        <>
-          <LeafletMap
-            ref={mapRef}
-            style={styles.map}
-            initialCenter={selectedRoute.coordinates[0]}
-            initialZoom={6}
-            initialPolylineColor={colors.brand}
-            initialScheme={scheme}
-            initialSurfaceColor={colors.surface}
-            initialTextColor={colors.textPrimary}
-            markers={markers}
-            polyline={selectedRoute.coordinates}
+        <BottomSheet
+          snapHeights={[sheetPeek, sheetHalf, sheetFull]}
+          initialIndex={1}
+          header={
+            <View style={styles.sheetHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.etaMain} numberOfLines={1}>
+                  <Text style={{ color: colors.success }}>{formatTripDuration(totalMin)}</Text>
+                  <Text style={styles.etaDistance}>
+                    {"  "}({formatDistanceKm(selectedRoute.distanceKm, unit)})
+                  </Text>
+                </Text>
+                <Text style={styles.sheetSub} numberOfLines={2}>
+                  Arrive {arrivalTime} with{" "}
+                  <Text style={{ fontWeight: "700" }}>
+                    {destPct < 0 ? "0% (may not reach)" : `~${Math.round(destPct)}%`}
+                  </Text>
+                  {chargePlan.plannedCount > 0
+                    ? ` · ${chargePlan.plannedCount} charging stop${chargePlan.plannedCount === 1 ? "" : "s"}`
+                    : ""}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.startButton}
+                onPress={() => {
+                  const coords = selectedRoute.coordinates;
+                  navigation.navigate("Navigation", {
+                    destination: coords[coords.length - 1],
+                    destinationLabel: toText,
+                    route: selectedRoute,
+                    stops: plan.stops,
+                  });
+                }}
+              >
+                <Ionicons name="navigate" size={18} color={colors.brandText} />
+                <Text style={styles.startButtonText}>Start</Text>
+              </Pressable>
+            </View>
+          }
+        >
+          <Pressable
+            style={styles.mapsLink}
+            onPress={() => {
+              const coords = selectedRoute.coordinates;
+              openNavigation(
+                coords[coords.length - 1],
+                plan.stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude }))
+              );
+            }}
+          >
+            <Ionicons name="open-outline" size={16} color={colors.textSecondary} />
+            <Text style={styles.mapsLinkText}>Open in Google/Apple Maps instead</Text>
+          </Pressable>
+          <TripResults
+            stops={plan.stops}
+            sightseeing={plan.sightseeing}
+            chargePlan={chargePlan}
           />
-
-          <View style={styles.navRow}>
-            <Pressable
-              style={[styles.navButton, { flex: 1 }]}
-              onPress={() => {
-                const coords = selectedRoute.coordinates;
-                navigation.navigate("Navigation", {
-                  destination: coords[coords.length - 1],
-                  destinationLabel: toText,
-                  route: selectedRoute,
-                  stops: plan.stops,
-                });
-              }}
-            >
-              <Text style={styles.navButtonText}>Start navigation</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.navButton, styles.navButtonSecondary]}
-              onPress={() => {
-                const coords = selectedRoute.coordinates;
-                openNavigation(
-                  coords[coords.length - 1],
-                  plan.stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude }))
-                );
-              }}
-            >
-              <Text style={styles.navButtonSecondaryText}>Open in Maps</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>
-            <TripResults
-              stops={plan.stops}
-              sightseeing={plan.sightseeing}
-              chargePlan={chargePlan}
-            />
-          </ScrollView>
-        </>
+        </BottomSheet>
       ) : null}
     </View>
   );
@@ -150,17 +228,41 @@ export function TripScreen() {
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    map: { height: 260 },
-    results: { flex: 1 },
-    navRow: { flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 12 },
-    navButtonSecondary: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 16 },
-    navButtonSecondaryText: { color: colors.textPrimary, fontWeight: "700", fontSize: 15 },
-    navButton: {
-      backgroundColor: colors.brand,
-      paddingVertical: 13,
-      borderRadius: RADIUS.md,
-      alignItems: "center",
+    topOverlay: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 10 },
+    formCard: {
+      backgroundColor: colors.surface,
+      borderRadius: RADIUS.lg,
+      boxShadow: colors.cardShadow,
+      overflow: "hidden",
     },
-    navButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
+    sideButtons: { alignSelf: "flex-end", gap: 10 },
+    sheetHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingBottom: 12,
+    },
+    etaMain: { fontSize: 24, fontWeight: "800" },
+    etaDistance: { fontSize: 16, fontWeight: "600", color: colors.textMuted },
+    sheetSub: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    startButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.brand,
+      paddingHorizontal: 18,
+      height: 46,
+      borderRadius: RADIUS.pill,
+    },
+    startButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
+    mapsLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+    mapsLinkText: { fontSize: 13, color: colors.textSecondary, fontWeight: "600" },
   });
 }

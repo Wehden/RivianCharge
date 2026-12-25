@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
+import { Platform } from "react-native";
 import { ChargerDetailScreen } from "../screens/ChargerDetailScreen";
 import { ChargerListScreen } from "../screens/ChargerListScreen";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
@@ -49,8 +50,8 @@ function Tabs() {
         ),
       })}
     >
-      <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map" }} />
-      <Tab.Screen name="Trip" component={TripScreen} options={{ title: "Trip" }} />
+      <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map", headerShown: Platform.OS === "web" }} />
+      <Tab.Screen name="Trip" component={TripScreen} options={{ title: "Trip", headerShown: Platform.OS === "web" }} />
       <Tab.Screen name="Chargers" component={ChargerListScreen} options={{ title: "Chargers" }} />
       <Tab.Screen name="Favorites" component={FavoritesScreen} options={{ title: "Favorites" }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />

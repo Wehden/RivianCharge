@@ -2,8 +2,18 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useKeepAwake } from "expo-keep-awake";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomSheet } from "../components/BottomSheet";
+import { MapButton } from "../components/MapButton";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { RADIUS, ThemeColors } from "../constants/theme";
 import { useBattery } from "../context/BatteryContext";
@@ -12,7 +22,6 @@ import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import { RIVIAN_ESTIMATED_PEAK_DC_KW } from "../constants/rivian";
 import { simulateTrip } from "../utils/tripEnergy";
-import { usePersistedFlag } from "../hooks/usePersistedFlag";
 import { useChargePlan } from "../hooks/useChargePlan";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
@@ -42,7 +51,9 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   // used for the distance driven since. Adjusting it re-bases the estimate.
   const [batteryBase, setBatteryBase] = useState({ percent: savedPercent, travelledM: 0 });
   const { vehicle } = useVehicle();
-  const [panelCollapsed, setPanelCollapsed] = usePersistedFlag("nav-panel-collapsed", false);
+  // Following keeps the map centered on you; "overview" lets you pan/zoom freely.
+  const [follow, setFollow] = useState(true);
+  const { height: windowHeight } = useWindowDimensions();
   // Stops the user plans to charge at (station id -> target battery %),
   // remembered between sessions for this destination.
   const { plannedTargets, chargeTarget, togglePlanned, changeChargeTarget, clearPlan } =
@@ -84,8 +95,8 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   }, [route]);
 
   useEffect(() => {
-    if (position) mapRef.current?.setNavigationPosition(position, heading, true);
-  }, [position, heading]);
+    if (position) mapRef.current?.setNavigationPosition(position, heading, follow);
+  }, [position, heading, follow]);
 
   const stopMarkers: LeafletMarkerData[] = useMemo(
     () =>
@@ -183,45 +194,15 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     [stopMarkers, destination, destinationLabel, colors, eta]
   );
 
+  const sheetPeek = 96 + insets.bottom;
+  const sheetOpen = Math.min(windowHeight * 0.6, 480);
+  const minutesLeft = guidance ? Math.max(1, Math.round(guidance.remainingMin + sim.totalChargeMin)) : null;
+
   return (
     <View style={styles.container}>
-      <View style={[styles.banner, { paddingTop: insets.top + 12 }]}>
-        {status === "error" ? (
-          <Text style={styles.bannerTitle}>{errorMessage}</Text>
-        ) : (
-          <>
-            <View style={styles.bannerIcon}>
-              {status === "locating" || status === "routing" ? (
-                <ActivityIndicator color={colors.brandText} />
-              ) : isArrival ? (
-                <Ionicons name="flag" size={34} color={colors.brandText} />
-              ) : (
-                <Ionicons
-                  name="arrow-up"
-                  size={40}
-                  color={colors.brandText}
-                  style={{ transform: [{ rotate: `${maneuverRotation(upcoming?.modifier)}deg` }] }}
-                />
-              )}
-            </View>
-            <View style={styles.bannerText}>
-              {guidance && status === "navigating" ? (
-                <Text style={styles.bannerDistance}>
-                  {formatDistanceMeters(guidance.distanceToManeuverM, unit)}
-                </Text>
-              ) : null}
-              <Text style={styles.bannerTitle} numberOfLines={2}>
-                {bannerTitle}
-              </Text>
-              {isRerouting ? <Text style={styles.bannerSub}>Rerouting...</Text> : null}
-            </View>
-          </>
-        )}
-      </View>
-
       <LeafletMap
         ref={mapRef}
-        style={styles.map}
+        style={StyleSheet.absoluteFill}
         initialCenter={position ?? destination}
         initialZoom={16}
         initialPolylineColor={colors.brand}
@@ -232,38 +213,113 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         polyline={route?.coordinates}
       />
 
-      {status === "navigating" ? (
-        <Pressable
-          style={styles.panelHeader}
-          onPress={() => setPanelCollapsed(!panelCollapsed)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: !panelCollapsed }}
-          accessibilityLabel={`Battery and charging panel, ${panelCollapsed ? "collapsed" : "expanded"}`}
-        >
-          <Ionicons name="battery-half" size={16} color={colors.textSecondary} />
-          <Text style={styles.panelHeaderText}>~{Math.round(currentPercent)}%</Text>
-          {nextStop ? (
+      <View style={[styles.topOverlay, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+        <View style={styles.banner}>
+          {status === "error" ? (
+            <Text style={styles.bannerTitle}>{errorMessage}</Text>
+          ) : (
             <>
-              <Ionicons name="flash" size={16} color={colors.success} />
-              <Text style={[styles.panelHeaderText, { flexShrink: 1 }]} numberOfLines={1}>
-                {nextStop.station.title} · {formatDistanceMeters(nextStop.distanceM, unit)}
-                {stopArrivalPercent != null
-                  ? ` · ${Math.max(0, Math.round(stopArrivalPercent))}%`
-                  : ""}
-              </Text>
+              <View style={styles.bannerIcon}>
+                {status === "locating" || status === "routing" ? (
+                  <ActivityIndicator color={colors.brandText} />
+                ) : isArrival ? (
+                  <Ionicons name="flag" size={34} color={colors.brandText} />
+                ) : (
+                  <Ionicons
+                    name="arrow-up"
+                    size={40}
+                    color={colors.brandText}
+                    style={{ transform: [{ rotate: `${maneuverRotation(upcoming?.modifier)}deg` }] }}
+                  />
+                )}
+              </View>
+              <View style={styles.bannerText}>
+                {guidance && status === "navigating" ? (
+                  <Text style={styles.bannerDistance}>
+                    {formatDistanceMeters(guidance.distanceToManeuverM, unit)}
+                  </Text>
+                ) : null}
+                <Text style={styles.bannerTitle} numberOfLines={2}>
+                  {bannerTitle}
+                </Text>
+                {isRerouting ? <Text style={styles.bannerSub}>Rerouting...</Text> : null}
+              </View>
             </>
-          ) : null}
-          <View style={{ flex: 1 }} />
-          <Ionicons
-            name={panelCollapsed ? "chevron-up" : "chevron-down"}
-            size={20}
-            color={colors.textMuted}
+          )}
+        </View>
+        <View style={styles.sideButtons} pointerEvents="box-none">
+          <MapButton
+            icon={voiceEnabled ? "volume-high" : "volume-mute"}
+            label={voiceEnabled ? "Mute voice guidance" : "Unmute voice guidance"}
+            onPress={() => setVoiceEnabled((v) => !v)}
           />
-        </Pressable>
-      ) : null}
+          <MapButton
+            icon={follow ? "map-outline" : "locate"}
+            label={follow ? "Show route overview" : "Follow my position"}
+            onPress={() => {
+              if (follow && route) {
+                setFollow(false);
+                mapRef.current?.fitToCoordinates(route.coordinates);
+              } else {
+                setFollow(true);
+              }
+            }}
+          />
+        </View>
+      </View>
 
-      {panelCollapsed ? null : (
-        <>
+      <BottomSheet
+        snapHeights={[sheetPeek, sheetOpen]}
+        header={
+          <View style={styles.sheetHeader}>
+            <View style={{ flex: 1 }}>
+              {guidance && minutesLeft != null ? (
+                <>
+                  <Text style={styles.etaMain} numberOfLines={1}>
+                    <Text style={{ color: colors.success }}>{minutesLeft} min</Text>
+                    <Text style={styles.etaDistance}>
+                      {"  "}({formatDistanceMeters(guidance.remainingM, unit)})
+                    </Text>
+                  </Text>
+                  <Text style={styles.footerSub} numberOfLines={2}>
+                    Arrive {eta}
+                    {sim.totalChargeMin > 0
+                      ? ` (incl. ${Math.round(sim.totalChargeMin)} min charging)`
+                      : ""}
+                    {destinationPercent != null && status === "navigating" ? (
+                      <>
+                        {" with "}
+                        <Text
+                          style={{
+                            fontWeight: "700",
+                            color:
+                              destinationPercent < 5
+                                ? colors.danger
+                                : destinationPercent < 10
+                                  ? colors.warning
+                                  : colors.textSecondary,
+                          }}
+                        >
+                          {destinationPercent < 0
+                            ? "0% (may not reach)"
+                            : `~${Math.round(destinationPercent)}%`}
+                        </Text>
+                        {nextStop && !hasPlannedCharging ? " if you don't charge" : ""}
+                      </>
+                    ) : null}
+                    {destinationLabel ? ` · ${destinationLabel}` : ""}
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.footerSub}>{bannerTitle}</Text>
+              )}
+            </View>
+            <Pressable style={styles.endButton} onPress={() => navigation.goBack()}>
+              <Text style={styles.endButtonText}>{status === "arrived" ? "Done" : "End"}</Text>
+            </Pressable>
+          </View>
+        }
+      >
       {status === "navigating" && upcomingStops.length > 0 ? (
         <View style={styles.planStrip}>
           <View style={styles.targetPill}>
@@ -365,65 +421,12 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         </Pressable>
       ) : null}
 
-        </>
-      )}
-
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <View style={styles.footerStats}>
-          {guidance ? (
-            <>
-              <Text style={styles.footerMain}>
-                {formatDistanceMeters(guidance.remainingM, unit)} · {Math.max(1, Math.round(guidance.remainingMin))} min
-              </Text>
-              <Text style={styles.footerSub}>
-                Arrive {eta}
-                {sim.totalChargeMin > 0 ? ` (incl. ${Math.round(sim.totalChargeMin)} min charging)` : ""}
-                {destinationPercent != null && status === "navigating" ? (
-                  <>
-                    {" with "}
-                    <Text
-                      style={{
-                        fontWeight: "700",
-                        color:
-                          destinationPercent < 5
-                            ? colors.danger
-                            : destinationPercent < 10
-                              ? colors.warning
-                              : colors.textSecondary,
-                      }}
-                    >
-                      {destinationPercent < 0
-                        ? "0% (may not reach)"
-                        : `~${Math.round(destinationPercent)}%`}
-                    </Text>
-                    {nextStop && !hasPlannedCharging ? " if you don't charge" : ""}
-                  </>
-                ) : null}
-                {destinationLabel ? ` · ${destinationLabel}` : ""}
-              </Text>
-              {!isBackgroundTracking && status === "navigating" ? (
-                <Text style={styles.footerSub}>
-                  Guidance pauses if you leave the app. Allow "Always" location to keep it running.
-                </Text>
-              ) : null}
-            </>
-          ) : null}
-        </View>
-        <Pressable
-          style={styles.iconButton}
-          onPress={() => setVoiceEnabled((v) => !v)}
-          accessibilityLabel={voiceEnabled ? "Mute voice guidance" : "Unmute voice guidance"}
-        >
-          <Ionicons
-            name={voiceEnabled ? "volume-high" : "volume-mute"}
-            size={22}
-            color={colors.textPrimary}
-          />
-        </Pressable>
-        <Pressable style={styles.endButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.endButtonText}>{status === "arrived" ? "Done" : "End"}</Text>
-        </Pressable>
-      </View>
+        {!isBackgroundTracking && status === "navigating" ? (
+          <Text style={styles.backgroundNote}>
+            Guidance pauses if you leave the app. Allow "Always" location to keep it running.
+          </Text>
+        ) : null}
+      </BottomSheet>
     </View>
   );
 }
@@ -432,14 +435,18 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     map: { flex: 1 },
+    topOverlay: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 10 },
+    sideButtons: { alignSelf: "flex-end", gap: 10 },
     banner: {
       backgroundColor: colors.brand,
+      borderRadius: RADIUS.lg,
       paddingHorizontal: 16,
-      paddingBottom: 14,
+      paddingVertical: 14,
       flexDirection: "row",
       alignItems: "center",
       gap: 14,
-      minHeight: 96,
+      minHeight: 84,
+      boxShadow: colors.cardShadow,
     },
     bannerIcon: { width: 48, alignItems: "center", justifyContent: "center" },
     bannerText: { flex: 1 },
@@ -525,6 +532,16 @@ function createStyles(colors: ThemeColors) {
       alignItems: "center",
       justifyContent: "center",
     },
+    sheetHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+    },
+    etaMain: { fontSize: 24, fontWeight: "800" },
+    etaDistance: { fontSize: 16, fontWeight: "600", color: colors.textMuted },
+    backgroundNote: { fontSize: 12, color: colors.textMuted, paddingHorizontal: 16, paddingTop: 10 },
     footer: {
       flexDirection: "row",
       alignItems: "center",
