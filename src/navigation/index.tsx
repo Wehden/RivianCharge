@@ -17,6 +17,11 @@ import { TripScreen } from "../screens/TripScreen";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList, RootTabParamList } from "./types";
 
+// The map tabs draw their own floating UI on phones. The web build keeps a header
+// for its list screens; EXPO_PUBLIC_NATIVE_LAYOUT=1 makes web match the native
+// layout (used by scripts/store-screenshots to render the real phone screens).
+const NATIVE_LAYOUT = Platform.OS !== "web" || process.env.EXPO_PUBLIC_NATIVE_LAYOUT === "1";
+
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -53,8 +58,8 @@ function Tabs() {
         ),
       })}
     >
-      <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map", headerShown: Platform.OS === "web" }} />
-      <Tab.Screen name="Trip" component={TripScreen} options={{ title: "Trip", headerShown: Platform.OS === "web" }} />
+      <Tab.Screen name="Map" component={MapScreen} options={{ title: "Map", headerShown: !NATIVE_LAYOUT }} />
+      <Tab.Screen name="Trip" component={TripScreen} options={{ title: "Trip", headerShown: !NATIVE_LAYOUT }} />
       <Tab.Screen name="Chargers" component={ChargerListScreen} options={{ title: "Chargers" }} />
       <Tab.Screen name="Favorites" component={FavoritesScreen} options={{ title: "Favorites" }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
