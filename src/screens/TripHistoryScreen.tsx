@@ -9,6 +9,8 @@ import { useUnits } from "../context/UnitsContext";
 import { RootStackParamList } from "../navigation/types";
 import { TripSummaryData } from "../types";
 import { formatDistanceMeters } from "../utils/format";
+import { csvFileName, tripsToCsv } from "../utils/tripCsv";
+import { shareCsv } from "../utils/shareCsv";
 import { clearTrips, deleteTrip, loadTrips, tripId } from "../utils/tripHistory";
 import { formatDuration } from "../utils/tripSummary";
 
@@ -60,6 +62,14 @@ export function TripHistoryScreen() {
     );
   }
 
+  const exportCsv = async () => {
+    try {
+      await shareCsv(csvFileName(), tripsToCsv(trips));
+    } catch {
+      Alert.alert("Couldn't export", "The trips couldn't be shared. Please try again.");
+    }
+  };
+
   const totalM = trips.reduce((sum, t) => sum + t.distanceM, 0);
   const totalS = trips.reduce((sum, t) => sum + t.durationS, 0);
 
@@ -71,11 +81,22 @@ export function TripHistoryScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.totals}>
-            <Text style={styles.totalsMain}>
-              {trips.length} trip{trips.length === 1 ? "" : "s"} ·{" "}
-              {formatDistanceMeters(totalM, unit)}
-            </Text>
-            <Text style={styles.totalsSub}>{formatDuration(totalS)} driving in total</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.totalsMain}>
+                {trips.length} trip{trips.length === 1 ? "" : "s"} ·{" "}
+                {formatDistanceMeters(totalM, unit)}
+              </Text>
+              <Text style={styles.totalsSub}>{formatDuration(totalS)} driving in total</Text>
+            </View>
+            <Pressable
+              style={styles.exportButton}
+              onPress={exportCsv}
+              accessibilityRole="button"
+              accessibilityLabel="Export trips as CSV"
+            >
+              <Ionicons name="share-outline" size={16} color={colors.brandText} />
+              <Text style={styles.exportText}>CSV</Text>
+            </Pressable>
           </View>
         }
         ListFooterComponent={
@@ -143,7 +164,17 @@ function createStyles(colors: ThemeColors) {
     empty: { alignItems: "center", justifyContent: "center", padding: 32, gap: 8 },
     emptyTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
     emptyText: { fontSize: 14, color: colors.textMuted, textAlign: "center" },
-    totals: { marginBottom: 6 },
+    totals: { marginBottom: 6, flexDirection: "row", alignItems: "center", gap: 12 },
+    exportButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.brand,
+      paddingHorizontal: 14,
+      height: 38,
+      borderRadius: RADIUS.pill,
+    },
+    exportText: { color: colors.brandText, fontWeight: "700", fontSize: 14 },
     totalsMain: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
     totalsSub: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
     row: {
