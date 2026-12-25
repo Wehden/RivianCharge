@@ -100,6 +100,14 @@ cp .env.example .env
 # edit .env and set EXPO_PUBLIC_OCM_API_KEY
 ```
 
+### Optional: posted speed limits (self-hosted OSRM)
+
+The navigation screen can show the posted speed limit, but the public OSRM
+demo server rejects the `maxspeed` annotation it needs. To enable it, run your
+own OSRM (5.21+) and set `EXPO_PUBLIC_OSRM_URL` in `.env`, e.g.
+`EXPO_PUBLIC_OSRM_URL=http://your-host:5000/route/v1/driving`. Without it the
+speed-limit sign simply doesn't appear.
+
 ### A note on this app's free OpenStreetMap-based APIs
 
 Geocoding (Nominatim), routing (OSRM), and the map's own tiles

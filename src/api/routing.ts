@@ -8,7 +8,13 @@ import { buildInstruction } from "../utils/instructions";
 // traffic (rate limits apply, no uptime guarantee). Swap in a self-hosted
 // or paid instance before shipping this to real users - see README.
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
+const PUBLIC_OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
+// Optional self-hosted OSRM (e.g. http://host:5000/route/v1/driving). The
+// public demo server rejects `annotations=maxspeed` outright, so posted speed
+// limits are only requested when a custom server is configured.
+const CUSTOM_OSRM_URL = process.env.EXPO_PUBLIC_OSRM_URL;
+const OSRM_URL = CUSTOM_OSRM_URL || PUBLIC_OSRM_URL;
+const SUPPORTS_MAXSPEED = !!CUSTOM_OSRM_URL;
 
 // Nominatim's usage policy wants a User-Agent identifying the app. Browsers
 // silently drop this header on `fetch` (send Referer instead, which also
@@ -57,9 +63,9 @@ export async function fetchRoutes(
     // free routing data this app uses.
     steps: "true",
     alternatives: "true",
-    // Posted speed limits, per route segment, for the navigation sign.
-    annotations: "maxspeed",
   });
+  // Posted speed limits, per route segment, for the navigation sign.
+  if (SUPPORTS_MAXSPEED) params.set("annotations", "maxspeed");
 
   const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
   if (!response.ok) {
