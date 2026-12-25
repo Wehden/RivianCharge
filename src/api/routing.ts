@@ -1,4 +1,5 @@
-import { Coordinates, FerrySegment, GeocodeResult, RouteInfo } from "../types";
+import { Coordinates, FerrySegment, GeocodeResult, NavStep, RouteInfo } from "../types";
+import { buildInstruction } from "../utils/instructions";
 
 // Both of these hit OpenStreetMap's shared public demo servers, which are
 // fine for light/personal use but explicitly not meant for production
@@ -80,8 +81,23 @@ export async function fetchRoutes(
         durationMin: step.duration / 60,
       }));
 
+    const steps: NavStep[] = (route.legs ?? [])
+      .flatMap((leg: any) => leg.steps ?? [])
+      .map((step: any) => ({
+        instruction: buildInstruction(step),
+        type: step.maneuver?.type ?? "continue",
+        modifier: step.maneuver?.modifier,
+        location: {
+          latitude: step.maneuver.location[1],
+          longitude: step.maneuver.location[0],
+        },
+        distanceM: step.distance,
+        durationS: step.duration,
+      }));
+
     return {
       coordinates,
+      steps,
       distanceKm: route.distance / 1000,
       durationMin: route.duration / 60,
       ferrySegments,
