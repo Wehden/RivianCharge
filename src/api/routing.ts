@@ -1,4 +1,5 @@
 import { parseLanes } from "../utils/lanes";
+import { parseMaxspeed } from "../utils/speedLimit";
 import { Coordinates, FerrySegment, GeocodeResult, NavStep, RouteInfo } from "../types";
 import { buildInstruction } from "../utils/instructions";
 
@@ -7,7 +8,13 @@ import { buildInstruction } from "../utils/instructions";
 // traffic (rate limits apply, no uptime guarantee). Swap in a self-hosted
 // or paid instance before shipping this to real users - see README.
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
+const PUBLIC_OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
+// Optional self-hosted OSRM (e.g. http://host:5000/route/v1/driving). The
+// public demo server rejects `annotations=maxspeed` outright, so posted speed
+// limits are only requested when a custom server is configured.
+const CUSTOM_OSRM_URL = process.env.EXPO_PUBLIC_OSRM_URL;
+const OSRM_URL = CUSTOM_OSRM_URL || PUBLIC_OSRM_URL;
+const SUPPORTS_MAXSPEED = !!CUSTOM_OSRM_URL;
 
 // Nominatim's usage policy wants a User-Agent identifying the app. Browsers
 // silently drop this header on `fetch` (send Referer instead, which also
@@ -57,6 +64,8 @@ export async function fetchRoutes(
     steps: "true",
     alternatives: "true",
   });
+  // Posted speed limits, per route segment, for the navigation sign.
+  if (SUPPORTS_MAXSPEED) params.set("annotations", "maxspeed");
 
   const response = await fetch(`${OSRM_URL}/${coordsPath}?${params.toString()}`);
   if (!response.ok) {
@@ -97,9 +106,20 @@ export async function fetchRoutes(
         lanes: parseLanes(step.intersections?.[0]?.lanes),
       }));
 
+    // One entry per route segment. Only trusted if it lines up with the
+    // geometry; otherwise a mismatch would show the wrong limit.
+    const limits = (route.legs ?? []).flatMap((leg: any) =>
+      parseMaxspeed(leg.annotation?.maxspeed)
+    );
+    const speedLimits =
+      limits.length === coordinates.length - 1 && limits.some((v: number | null) => v != null)
+        ? limits
+        : undefined;
+
     return {
       coordinates,
       steps,
+      speedLimits,
       distanceKm: route.distance / 1000,
       durationMin: route.duration / 60,
       ferrySegments,

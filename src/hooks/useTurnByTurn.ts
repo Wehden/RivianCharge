@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchRoutes } from "../api/routing";
 import { startNavigationTracking, NavigationTracking } from "../tasks/navigationLocation";
 import { UnitSystem } from "../context/UnitsContext";
+import { speedLimitAt } from "../utils/speedLimit";
 import { laneSpeech } from "../utils/lanes";
 import { ChargerStation, Coordinates, NavStep, RouteInfo } from "../types";
 import { haversineDistanceKm } from "../utils/distance";
@@ -123,6 +124,7 @@ export function useTurnByTurn({
   const [position, setPosition] = useState<Coordinates | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
   const [alongM, setAlongM] = useState(0);
+  const [speedKmh, setSpeedKmh] = useState<number | null>(null);
   const [isRerouting, setIsRerouting] = useState(false);
   const [isBackgroundTracking, setIsBackgroundTracking] = useState(false);
   const [travelledM, setTravelledM] = useState(0);
@@ -209,6 +211,8 @@ export function useTurnByTurn({
         }
       }
       lastFix.current = p;
+      // Negative / null speed means the device doesn't know.
+      setSpeedKmh(speed != null && speed >= 0 ? speed * 3.6 : null);
       // Heading is meaningless (-1) when stationary.
       if (h != null && h >= 0 && (speed ?? 0) > 1) setHeading(h);
 
@@ -341,9 +345,16 @@ export function useTurnByTurn({
     };
   }, [routeGeo, alongM]);
 
+  const speedLimitKmh = useMemo(
+    () => (routeGeo ? speedLimitAt(routeGeo.route.speedLimits, routeGeo.cum, alongM) : null),
+    [routeGeo, alongM]
+  );
+
   return {
     status,
     errorMessage,
+    speedKmh,
+    speedLimitKmh,
     position,
     heading,
     route: routeGeo?.route ?? null,
