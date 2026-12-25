@@ -32,6 +32,7 @@ import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCom
 import { formatClockTime, formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { clampPercent, percentUsed } from "../utils/energy";
 import { SpeedLimitSign } from "../components/SpeedLimitSign";
+import { MIN_SUMMARY_DISTANCE_M, buildTripSummary } from "../utils/tripSummary";
 import { LaneGuidance } from "../components/LaneGuidance";
 import { maneuverRotation } from "../utils/instructions";
 
@@ -157,6 +158,54 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const stopEta = nextStop
     ? formatClockTime(Date.now() + nextStop.etaMin * 60000)
     : null;
+
+  // Trip stats for the summary screen. The clock starts at the first fix on
+  // the route, not while we're still waiting for GPS / the route.
+  const startedAt = useRef<number | null>(null);
+  const maxSpeedKmh = useRef<number | null>(null);
+  const startPercent = useRef(batteryBase.percent);
+  // Arriving clears the saved plan, so remember which stops were planned.
+  const plannedIds = useRef(new Set<number>());
+  useEffect(() => {
+    if (status === "arrived") return;
+    Object.keys(plannedTargets).forEach((id) => plannedIds.current.add(Number(id)));
+  }, [status, plannedTargets]);
+  useEffect(() => {
+    if (status === "navigating" && startedAt.current == null) startedAt.current = Date.now();
+  }, [status]);
+  useEffect(() => {
+    if (status !== "navigating" || speedKmh == null) return;
+    if (maxSpeedKmh.current == null || speedKmh > maxSpeedKmh.current) {
+      maxSpeedKmh.current = speedKmh;
+    }
+  }, [status, speedKmh]);
+
+  const finishNavigation = () => {
+    const arrived = status === "arrived";
+    // Ending right away (e.g. a mis-tap) isn't a trip worth summarising.
+    if (startedAt.current == null || (!arrived && travelledM < MIN_SUMMARY_DISTANCE_M)) {
+      navigation.goBack();
+      return;
+    }
+    const passed = stops.filter(
+      (st) => plannedIds.current.has(st.id) && !upcomingStops.some((u) => u.station.id === st.id)
+    ).length;
+    navigation.replace(
+      "TripSummary",
+      buildTripSummary({
+        destinationLabel,
+        arrived,
+        startedAt: startedAt.current,
+        endedAt: Date.now(),
+        distanceM: travelledM,
+        maxSpeedKmh: maxSpeedKmh.current,
+        startPercent: startPercent.current,
+        endPercent: currentPercent,
+        energyKWh: (travelledM / 1000) * kWhPerKm,
+        plannedStopsPassed: passed,
+      })
+    );
+  };
 
   // The trip is done, so don't carry its charging plan into the next one.
   useEffect(() => {
@@ -329,7 +378,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
                 <Text style={styles.footerSub}>{bannerTitle}</Text>
               )}
             </View>
-            <Pressable style={styles.endButton} onPress={() => navigation.goBack()}>
+            <Pressable style={styles.endButton} onPress={finishNavigation}>
               <Text style={styles.endButtonText}>{status === "arrived" ? "Done" : "End"}</Text>
             </Pressable>
           </View>

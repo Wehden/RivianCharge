@@ -1,4 +1,4 @@
-import { ChargerStation, Coordinates, RouteInfo } from "../types";
+import { ChargerStation, Coordinates, RouteInfo, TripSummaryData } from "../types";
 
 export type RootTabParamList = {
   Map: undefined;
@@ -11,6 +11,7 @@ export type RootTabParamList = {
 export type RootStackParamList = {
   Tabs: undefined;
   ChargerDetail: { station: ChargerStation };
+  TripSummary: TripSummaryData;
   Navigation: {
     destination: Coordinates;
     destinationLabel?: string;
