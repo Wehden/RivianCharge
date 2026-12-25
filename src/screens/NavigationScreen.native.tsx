@@ -127,6 +127,10 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
           ? "Finding a route..."
           : upcoming?.instruction ?? "Continue to your destination";
 
+  // Battery at the destination, assuming no charging on the way.
+  const destinationPercent = guidance
+    ? currentPercent - percentUsed(guidance.remainingM, kWhPerKm, packKWh)
+    : null;
   const eta = guidance
     ? new Date(Date.now() + guidance.remainingMin * 60000).toLocaleTimeString([], {
         hour: "numeric",
@@ -245,6 +249,27 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
               </Text>
               <Text style={styles.footerSub}>
                 Arrive {eta}
+                {destinationPercent != null && status === "navigating" ? (
+                  <>
+                    {" with "}
+                    <Text
+                      style={{
+                        fontWeight: "700",
+                        color:
+                          destinationPercent < 5
+                            ? colors.danger
+                            : destinationPercent < 10
+                              ? colors.warning
+                              : colors.textSecondary,
+                      }}
+                    >
+                      {destinationPercent < 0
+                        ? "0% (may not reach)"
+                        : `~${Math.round(destinationPercent)}%`}
+                    </Text>
+                    {nextStop ? " if you don't charge" : ""}
+                  </>
+                ) : null}
                 {destinationLabel ? ` · ${destinationLabel}` : ""}
               </Text>
               {!isBackgroundTracking && status === "navigating" ? (
