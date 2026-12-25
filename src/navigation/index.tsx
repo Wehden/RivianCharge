@@ -6,6 +6,7 @@ import React from "react";
 import { ChargerDetailScreen } from "../screens/ChargerDetailScreen";
 import { ChargerListScreen } from "../screens/ChargerListScreen";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
+import { NavigationScreen } from "../screens/NavigationScreen";
 import { MapScreen } from "../screens/MapScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { TripScreen } from "../screens/TripScreen";
@@ -79,6 +80,11 @@ export function RootNavigator() {
           name="ChargerDetail"
           component={ChargerDetailScreen}
           options={({ route }) => ({ title: route.params.station.title })}
+        />
+        <Stack.Screen
+          name="Navigation"
+          component={NavigationScreen}
+          options={{ headerShown: false, gestureEnabled: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

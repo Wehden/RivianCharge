@@ -2,6 +2,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,7 +25,7 @@ import { openNavigation } from "../utils/navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ChargerDetail">;
 
-export function ChargerDetailScreen({ route }: Props) {
+export function ChargerDetailScreen({ route, navigation }: Props) {
   const { station } = route.params;
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -123,8 +124,34 @@ export function ChargerDetailScreen({ route }: Props) {
         </View>
       </View>
 
-      <Pressable style={styles.directionsButton} onPress={openInMaps}>
-        <Text style={styles.directionsButtonText}>Start navigation</Text>
+      {Platform.OS !== "web" ? (
+        <Pressable
+          style={styles.directionsButton}
+          onPress={() =>
+            navigation.navigate("Navigation", {
+              destination: { latitude: station.latitude, longitude: station.longitude },
+              destinationLabel: station.title,
+            })
+          }
+        >
+          <Text style={styles.directionsButtonText}>Start navigation</Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        style={[
+          styles.directionsButton,
+          Platform.OS !== "web" && styles.directionsButtonSecondary,
+        ]}
+        onPress={openInMaps}
+      >
+        <Text
+          style={[
+            styles.directionsButtonText,
+            Platform.OS !== "web" && { color: colors.textPrimary },
+          ]}
+        >
+          Open in Maps
+        </Text>
       </Pressable>
 
       <Text style={styles.sectionTitle}>Connectors</Text>
@@ -190,6 +217,7 @@ function createStyles(colors: ThemeColors) {
       alignItems: "center",
       boxShadow: colors.cardShadow,
     },
+    directionsButtonSecondary: { backgroundColor: colors.surfaceMuted, marginTop: 10 },
     directionsButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
     sectionTitle: {
       fontSize: 16,

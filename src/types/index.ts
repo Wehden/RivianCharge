@@ -52,8 +52,20 @@ export interface FerrySegment {
   durationMin: number;
 }
 
+export interface NavStep {
+  /** Human-readable maneuver, e.g. "Turn left onto Main St". */
+  instruction: string;
+  type: string;
+  modifier?: string;
+  /** Where the maneuver happens. */
+  location: Coordinates;
+  distanceM: number;
+  durationS: number;
+}
+
 export interface RouteInfo {
   coordinates: Coordinates[];
+  steps: NavStep[];
   distanceKm: number;
   durationMin: number;
   ferrySegments: FerrySegment[];

@@ -1,3 +1,5 @@
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
@@ -5,11 +7,13 @@ import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
+import { RootStackParamList } from "../navigation/types";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { openNavigation } from "../utils/navigation";
 
 export function TripScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, scheme } = useTheme();
   const styles = createStyles(colors);
   const {
@@ -83,20 +87,33 @@ export function TripScreen() {
             polyline={selectedRoute.coordinates}
           />
 
-          <Pressable
-            style={styles.navButton}
-            onPress={() => {
-              const coords = selectedRoute.coordinates;
-              openNavigation(
-                coords[coords.length - 1],
-                plan.stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude }))
-              );
-            }}
-          >
-            <Text style={styles.navButtonText}>
-              Start navigation{plan.stops.length > 0 ? " with charging stops" : ""}
-            </Text>
-          </Pressable>
+          <View style={styles.navRow}>
+            <Pressable
+              style={[styles.navButton, { flex: 1 }]}
+              onPress={() => {
+                const coords = selectedRoute.coordinates;
+                navigation.navigate("Navigation", {
+                  destination: coords[coords.length - 1],
+                  destinationLabel: toText,
+                  route: selectedRoute,
+                });
+              }}
+            >
+              <Text style={styles.navButtonText}>Start navigation</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.navButton, styles.navButtonSecondary]}
+              onPress={() => {
+                const coords = selectedRoute.coordinates;
+                openNavigation(
+                  coords[coords.length - 1],
+                  plan.stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude }))
+                );
+              }}
+            >
+              <Text style={styles.navButtonSecondaryText}>Open in Maps</Text>
+            </Pressable>
+          </View>
 
           <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>
             <TripResults stops={plan.stops} sightseeing={plan.sightseeing} />
@@ -112,10 +129,11 @@ function createStyles(colors: ThemeColors) {
     container: { flex: 1, backgroundColor: colors.background },
     map: { height: 260 },
     results: { flex: 1 },
+    navRow: { flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 12 },
+    navButtonSecondary: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 16 },
+    navButtonSecondaryText: { color: colors.textPrimary, fontWeight: "700", fontSize: 15 },
     navButton: {
       backgroundColor: colors.brand,
-      marginHorizontal: 16,
-      marginTop: 12,
       paddingVertical: 13,
       borderRadius: RADIUS.md,
       alignItems: "center",

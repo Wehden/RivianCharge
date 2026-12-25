@@ -23,6 +23,9 @@ export interface LeafletMarkerData {
 export interface LeafletMapHandle {
   fitToCoordinates: (points: Coordinates[]) => void;
   recenter: (center: Coordinates, zoom?: number) => void;
+  /** Shows a heading arrow at the position and, if `follow`, keeps the
+   * map centered on it (used by turn-by-turn navigation). */
+  setNavigationPosition: (position: Coordinates, heading: number | null, follow: boolean) => void;
 }
 
 interface LeafletMapProps {
@@ -70,6 +73,10 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     fitToCoordinates: (points) => inject(`window.fitToBounds(${JSON.stringify(JSON.stringify(points))})`),
     recenter: (center, zoom) =>
       inject(`window.recenter(${center.latitude}, ${center.longitude}, ${zoom ?? initialZoom})`),
+    setNavigationPosition: (position, heading, follow) =>
+      inject(
+        `window.setNavPosition(${position.latitude}, ${position.longitude}, ${heading ?? "null"}, ${follow})`
+      ),
   }));
 
   useEffect(() => {
@@ -232,6 +239,17 @@ function buildHtml(
       userMarker = L.circleMarker([lat, lng], {
         radius: 7, color: '#fff', weight: 2, fillColor: '#2A7FE8', fillOpacity: 1
       }).addTo(map);
+    };
+
+    var navMarker = null;
+    window.setNavPosition = function (lat, lng, heading, follow) {
+      var rot = heading == null ? 0 : heading;
+      var html = '<div style="width:34px;height:34px;transform:rotate(' + rot + 'deg);">' +
+        '<svg viewBox="0 0 34 34" width="34" height="34"><path d="M17 3 L28 29 L17 23 L6 29 Z" fill="#2A7FE8" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>';
+      var icon = L.divIcon({ className: '', html: html, iconSize: [34, 34], iconAnchor: [17, 17] });
+      if (!navMarker) { navMarker = L.marker([lat, lng], { icon: icon, zIndexOffset: 1000 }).addTo(map); }
+      else { navMarker.setLatLng([lat, lng]); navMarker.setIcon(icon); }
+      if (follow) map.setView([lat, lng], Math.max(map.getZoom(), 16), { animate: true });
     };
 
     window.fitToBounds = function (json) {
