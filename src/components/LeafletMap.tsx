@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleProp, ViewStyle } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { Coordinates } from "../types";
@@ -22,6 +22,8 @@ export interface LeafletMarkerData {
   emphasis?: boolean;
   /** Short label always shown above the pin (e.g. "→ 80%"). */
   badge?: string;
+  /** Tapping the pin reports it via onMarkerPress instead of opening a popup. */
+  selectOnTap?: boolean;
 }
 
 export interface LeafletMapHandle {
@@ -71,6 +73,19 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
 ) {
   const webviewRef = useRef<WebView>(null);
   const isReady = useRef(false);
+  // The page is built once at mount (see the "initial*" props above): giving
+  // the WebView a different `html` later would reload it, wiping the map's
+  // markers, route and pan/zoom until it re-initializes.
+  const [html] = useState(() =>
+    buildHtml(
+      initialCenter,
+      initialZoom,
+      initialPolylineColor,
+      initialScheme,
+      initialSurfaceColor,
+      initialTextColor
+    )
+  );
   const inject = (js: string) => webviewRef.current?.injectJavaScript(`${js}; true;`);
 
   useImperativeHandle(ref, () => ({
@@ -124,16 +139,7 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
     <WebView
       ref={webviewRef}
       originWhitelist={["*"]}
-      source={{
-        html: buildHtml(
-          initialCenter,
-          initialZoom,
-          initialPolylineColor,
-          initialScheme,
-          initialSurfaceColor,
-          initialTextColor
-        ),
-      }}
+      source={{ html }}
       style={style}
       onMessage={handleMessage}
     />
@@ -230,7 +236,11 @@ function buildHtml(
         if (m.navigable) {
           html += '<br/><a class="rc-details" href="#" onclick="window.__rcMarkerTap(\\'' + m.id + '\\');return false;">View details &rarr;</a>';
         }
-        if (html) marker.bindPopup(html);
+        if (m.selectOnTap) {
+          marker.on('click', function () { window.__rcMarkerTap(m.id); });
+        } else if (html) {
+          marker.bindPopup(html);
+        }
       });
     };
 
