@@ -1,3 +1,6 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -9,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { RootStackParamList } from "../navigation/types";
 import { geocodeLocation } from "../api/routing";
 import { useCurrentLocation } from "../hooks/useCurrentLocation";
 import { useHomeCharger } from "../context/HomeChargerContext";
@@ -42,6 +46,7 @@ const COLOR_THEME_OPTIONS: { value: ColorTheme; label: string; description: stri
 ];
 
 export function SettingsScreen() {
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, preference, setPreference, colorTheme, setColorTheme } = useTheme();
   const styles = createStyles(colors);
   const { unit, setUnit } = useUnits();
@@ -68,6 +73,17 @@ export function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container}>
+      <Text style={styles.sectionTitle}>Trips</Text>
+      <Pressable
+        style={styles.linkRow}
+        onPress={() => rootNavigation.navigate("TripHistory")}
+        accessibilityRole="button"
+      >
+        <Ionicons name="time-outline" size={20} color={colors.textPrimary} />
+        <Text style={styles.linkRowText}>Trip history</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Appearance</Text>
       <View style={styles.optionGroup}>
         {THEME_OPTIONS.map((opt) => (
@@ -423,6 +439,18 @@ function Option({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
+    linkRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginHorizontal: 16,
+      padding: 14,
+      borderRadius: RADIUS.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    linkRowText: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.textPrimary },
     sectionTitle: {
       fontSize: 16,
       fontWeight: "700",

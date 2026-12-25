@@ -33,6 +33,7 @@ import { formatClockTime, formatDistanceMeters, formatPowerKW } from "../utils/f
 import { clampPercent, percentUsed } from "../utils/energy";
 import { SpeedLimitSign } from "../components/SpeedLimitSign";
 import { MIN_SUMMARY_DISTANCE_M, buildTripSummary } from "../utils/tripSummary";
+import { addTrip } from "../utils/tripHistory";
 import { LaneGuidance } from "../components/LaneGuidance";
 import { maneuverRotation } from "../utils/instructions";
 
@@ -190,9 +191,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     const passed = stops.filter(
       (st) => plannedIds.current.has(st.id) && !upcomingStops.some((u) => u.station.id === st.id)
     ).length;
-    navigation.replace(
-      "TripSummary",
-      buildTripSummary({
+    const summary = buildTripSummary({
         destinationLabel,
         arrived,
         startedAt: startedAt.current,
@@ -203,8 +202,11 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         endPercent: currentPercent,
         energyKWh: (travelledM / 1000) * kWhPerKm,
         plannedStopsPassed: passed,
-      })
-    );
+    });
+    addTrip(summary).catch(() => {
+      // History is a nice-to-have; never block the summary on storage.
+    });
+    navigation.replace("TripSummary", summary);
   };
 
   // The trip is done, so don't carry its charging plan into the next one.
