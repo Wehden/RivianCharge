@@ -78,3 +78,12 @@ export function stepPositions(steps: NavStep[], coords: Coordinates[], cum: numb
     return snap.alongM;
   });
 }
+
+/** Distance along the route of the closest point to each given location. */
+export function distancesAlongRoute(
+  points: Coordinates[],
+  coords: Coordinates[],
+  cum: number[]
+): number[] {
+  return points.map((p) => snapToRoute(p, coords, cum, 0, coords.length).alongM);
+}

@@ -42,7 +42,11 @@ export function TripScreen() {
           <Text style={styles.webBanner}>
             Route map isn't available on web yet - showing stops as a list.
           </Text>
-          <TripResults stops={plan.stops} sightseeing={plan.sightseeing} />
+          <TripResults
+              stops={plan.stops}
+              sightseeing={plan.sightseeing}
+              route={plan.routes[plan.selectedRouteIndex] ?? null}
+            />
         </>
       ) : null}
     </ScrollView>

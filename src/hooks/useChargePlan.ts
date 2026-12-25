@@ -31,36 +31,44 @@ export function useChargePlan(destination: Coordinates) {
   // to another destination doesn't erase a saved plan for a different trip.
   const isDirty = useRef(false);
 
-  useEffect(() => {
-    let isMounted = true;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!raw || !isMounted) return;
-        const stored: Partial<Stored> = JSON.parse(raw);
-        if (typeof stored.chargeTarget === "number") {
-          setChargeTargetState(clampTarget(stored.chargeTarget));
-        }
-        if (stored.destinationKey === destinationKey && stored.targets) {
-          const valid: Record<number, number> = {};
-          for (const [id, target] of Object.entries(stored.targets)) {
-            if (typeof target === "number") valid[Number(id)] = clampTarget(target);
+  const load = useCallback(
+    async (replace: boolean) => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const stored: Partial<Stored> = JSON.parse(raw);
+          if (typeof stored.chargeTarget === "number") {
+            setChargeTargetState(clampTarget(stored.chargeTarget));
           }
-          // Anything toggled before loading finished wins over the saved plan.
-          setPlannedTargets((current) => ({ ...valid, ...current }));
+          const valid: Record<number, number> = {};
+          if (stored.destinationKey === destinationKey && stored.targets) {
+            for (const [id, target] of Object.entries(stored.targets)) {
+              if (typeof target === "number") valid[Number(id)] = clampTarget(target);
+            }
+          }
+          // Anything toggled before the first load finished wins over the
+          // saved plan; a later refresh replaces the state outright.
+          setPlannedTargets((current) => (replace ? valid : { ...valid, ...current }));
         }
-      })
-      .catch(() => {
+      } catch {
         // Ignore corrupt/missing storage - start with no plan.
-      })
-      .finally(() => {
+      } finally {
         isLoaded.current = true;
-      });
-    return () => {
-      isMounted = false;
-    };
-    // The destination is fixed for the lifetime of the screen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      }
+    },
+    [destinationKey]
+  );
+
+  // (Re)load whenever the destination changes, e.g. a new trip is planned.
+  useEffect(() => {
+    isLoaded.current = false;
+    isDirty.current = false;
+    setPlannedTargets({});
+    load(false);
+  }, [load]);
+
+  /** Re-reads the saved plan - another screen may have changed it. */
+  const reload = useCallback(() => load(true), [load]);
 
   useEffect(() => {
     if (!isLoaded.current || !isDirty.current) return;
@@ -102,5 +110,5 @@ export function useChargePlan(destination: Coordinates) {
     setPlannedTargets({});
   }, []);
 
-  return { plannedTargets, chargeTarget, togglePlanned, changeChargeTarget, clearPlan };
+  return { plannedTargets, chargeTarget, togglePlanned, changeChargeTarget, clearPlan, reload };
 }
