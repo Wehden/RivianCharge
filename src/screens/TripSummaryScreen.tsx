@@ -101,10 +101,10 @@ export function TripSummaryScreen({ route, navigation }: Props) {
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Pressable
           style={styles.doneButton}
-          onPress={() => navigation.popTo("Tabs")}
+          onPress={() => (s.fromHistory ? navigation.goBack() : navigation.popTo("Tabs"))}
           accessibilityRole="button"
         >
-          <Text style={styles.doneText}>Done</Text>
+          <Text style={styles.doneText}>{s.fromHistory ? "Back" : "Done"}</Text>
         </Pressable>
       </View>
     </View>

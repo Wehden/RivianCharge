@@ -10,6 +10,7 @@ import { FavoritesScreen } from "../screens/FavoritesScreen";
 import { NavigationScreen } from "../screens/NavigationScreen";
 import { MapScreen } from "../screens/MapScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
+import { TripHistoryScreen } from "../screens/TripHistoryScreen";
 import { TripSummaryScreen } from "../screens/TripSummaryScreen";
 import { TripScreen } from "../screens/TripScreen";
 import { useTheme } from "../context/ThemeContext";
@@ -92,6 +93,11 @@ export function RootNavigator() {
           name="TripSummary"
           component={TripSummaryScreen}
           options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="TripHistory"
+          component={TripHistoryScreen}
+          options={{ title: "Trip history" }}
         />
       </Stack.Navigator>
     </NavigationContainer>

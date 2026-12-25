@@ -11,7 +11,9 @@ export type RootTabParamList = {
 export type RootStackParamList = {
   Tabs: undefined;
   ChargerDetail: { station: ChargerStation };
-  TripSummary: TripSummaryData;
+  /** `fromHistory` makes the summary's button go back instead of to the tabs. */
+  TripSummary: TripSummaryData & { fromHistory?: boolean };
+  TripHistory: undefined;
   Navigation: {
     destination: Coordinates;
     destinationLabel?: string;
