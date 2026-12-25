@@ -10,21 +10,28 @@ import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
+import { ChargerStation } from "../types";
+import { fetchChargingStopsAlongRoute } from "../api/tripStops";
+import { haversineDistanceKm } from "../utils/distance";
 import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { maneuverRotation } from "../utils/instructions";
+
+const NO_STOPS: ChargerStation[] = [];
 
 type Props = NativeStackScreenProps<RootStackParamList, "Navigation">;
 
 export function NavigationScreen({ route: navRoute, navigation }: Props) {
   useKeepAwake();
-  const { destination, destinationLabel, route: plannedRoute, stops = [] } = navRoute.params;
+  const { destination, destinationLabel, route: plannedRoute, stops: passedStops } = navRoute.params;
   const { colors, scheme } = useTheme();
   const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { unit } = useUnits();
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const mapRef = useRef<LeafletMapHandle>(null);
+  const [foundStops, setFoundStops] = useState<ChargerStation[]>(NO_STOPS);
+  const stops = passedStops ?? foundStops;
 
   const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting, isBackgroundTracking } =
     useTurnByTurn({
@@ -34,6 +41,30 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     unit,
     voiceEnabled,
   });
+
+  // When navigation starts without a planned trip (e.g. from a charger's
+  // page), look up chargers along the route once it exists. The destination
+  // itself isn't a "stop".
+  const hasLookedUpStops = useRef(false);
+  const isUnmounted = useRef(false);
+  useEffect(
+    () => () => {
+      isUnmounted.current = true;
+    },
+    []
+  );
+  useEffect(() => {
+    if (passedStops || !route || hasLookedUpStops.current) return;
+    hasLookedUpStops.current = true;
+    fetchChargingStopsAlongRoute(route)
+      .then(({ stops: found }) => {
+        if (!isUnmounted.current) {
+          setFoundStops(found.filter((s) => haversineDistanceKm(s, destination) > 0.5));
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
 
   useEffect(() => {
     if (position) mapRef.current?.setNavigationPosition(position, heading, true);
@@ -58,7 +89,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destination, destinationLabel, colors, navRoute.params.stops]
+    [destination, destinationLabel, colors, stops]
   );
 
   const upcoming = guidance?.upcoming;
