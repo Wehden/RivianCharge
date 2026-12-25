@@ -2,6 +2,10 @@ import { PROVIDERS } from "../config/providers";
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleProp, ViewStyle } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
+
+// react-native-webview 14 declares `WebView<P = undefined>`, which makes the default props
+// type `WebViewProps & undefined` (never). Naming the generic explicitly avoids that.
+type MapWebView = WebView<object>;
 import { Coordinates } from "../types";
 
 // react-native-maps always wraps the native Google Maps SDK on Android,
@@ -72,7 +76,7 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
   },
   ref
 ) {
-  const webviewRef = useRef<WebView>(null);
+  const webviewRef = useRef<MapWebView>(null);
   const isReady = useRef(false);
   // The page is built once at mount (see the "initial*" props above): giving
   // the WebView a different `html` later would reload it, wiping the map's
@@ -150,7 +154,7 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
   };
 
   return (
-    <WebView
+    <WebView<object>
       ref={webviewRef}
       originWhitelist={["*"]}
       source={{ html }}
