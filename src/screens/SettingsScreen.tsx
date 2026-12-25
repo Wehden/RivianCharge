@@ -41,7 +41,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; description: strin
 ];
 
 const COLOR_THEME_OPTIONS: { value: ColorTheme; label: string; description: string; swatch: string }[] = [
-  { value: "classic", label: "Classic", description: "The original Rivian forest green", swatch: "#0B3B36" },
+  { value: "classic", label: "Classic", description: "Deep forest green", swatch: "#0B3B36" },
   { value: "horizon", label: "Horizon", description: "A brighter, modern blue accent", swatch: "#0891B2" },
 ];
 

@@ -2,12 +2,15 @@
 
 ## Blockers to fix first
 
-1. **Brand.** Don't publish as "Rivian.Charge" or with Rivian-style branding; both stores
-   reject apps that appear to come from a brand you don't own. Pick a neutral name, update
-   `name`, `slug`, `scheme` and the bundle IDs in `app.json` (they're hard to change after
-   the first store upload), and replace the icon and splash. Mention Rivian compatibility
-   only in the description ("for Rivian drivers"), plus a "not affiliated" line (the app's
-   About screen already has one).
+1. **Brand.** The app is now called **ChargeTrail** (`app.json` name, scheme and bundle IDs
+   `com.wehden.chargetrail`; the icon is a generic bolt). Before relying on it, search both
+   stores and the trademark registers for conflicts. Bundle IDs are permanent once uploaded.
+   The Expo `slug` is still `rivian-charge` because the EAS project is registered under it
+   (EAS refuses to build if they differ); it isn't shown in the stores. For a clean slug,
+   create a new EAS project (`eas init`) and update `extra.eas.projectId`. Mention Rivian
+   compatibility only in the description ("for Rivian drivers"), plus the "not affiliated"
+   line the About screen already has. Local storage keys still start with `rivian-charge:`
+   on purpose, so existing installs keep their data.
 2. **Map providers.** The OpenStreetMap demo servers (tiles, Nominatim, OSRM) prohibit
    production traffic. Set `EXPO_PUBLIC_OSRM_URL`, `EXPO_PUBLIC_GEOCODER_URL`,
    `EXPO_PUBLIC_TILE_URL` and `EXPO_PUBLIC_TILE_ATTRIBUTION` (see `.env.example`) to a paid or

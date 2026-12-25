@@ -5,14 +5,14 @@
 > app or its data providers change, and consider having it reviewed before publishing.
 > Host it at a public URL; both app stores require one.
 
-**App:** [App name]  
+**App:** ChargeTrail  
 **Developer:** [Your name or company]  
 **Contact:** [support email]  
 **Last updated:** [date]
 
 ## What this app does
 
-[App name] helps electric-vehicle drivers find compatible chargers, plan trips with
+ChargeTrail helps electric-vehicle drivers find compatible chargers, plan trips with
 charging stops, and navigate. It has no user accounts and no advertising, and it does not
 include analytics or crash-reporting services.
 

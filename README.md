@@ -1,4 +1,4 @@
-# Rivian.Charge
+# ChargeTrail
 
 A road-trip companion for the Rivian R1T, R1S, and R2: find EV chargers your
 Rivian can actually use, and discover sightseeing stops nearby so a charging

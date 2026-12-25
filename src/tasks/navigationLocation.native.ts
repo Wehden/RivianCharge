@@ -47,7 +47,7 @@ export async function startNavigationTracking(onFix: Listener): Promise<Navigati
           pausesUpdatesAutomatically: false,
           showsBackgroundLocationIndicator: true,
           foregroundService: {
-            notificationTitle: "Rivian.Charge navigation",
+            notificationTitle: "ChargeTrail navigation",
             notificationBody: "Guiding you to your destination",
             killServiceOnDestroy: true,
           },

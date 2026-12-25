@@ -52,5 +52,5 @@ export function tripsToCsv(trips: TripSummaryData[]): string {
 }
 
 export function csvFileName(now = new Date()): string {
-  return `rivian-trips-${now.toISOString().slice(0, 10)}.csv`;
+  return `chargetrail-trips-${now.toISOString().slice(0, 10)}.csv`;
 }
