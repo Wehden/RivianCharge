@@ -2,8 +2,6 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +20,7 @@ import { RootStackParamList } from "../navigation/types";
 import { SightseeingSpot } from "../types";
 import { getRivianCompatibleConnections } from "../utils/chargerCompat";
 import { formatPowerKW } from "../utils/format";
+import { openNavigation } from "../utils/navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ChargerDetail">;
 
@@ -58,14 +57,8 @@ export function ChargerDetailScreen({ route }: Props) {
     };
   }, [station.id]);
 
-  const openInMaps = () => {
-    const url = Platform.select({
-      ios: `maps://?daddr=${station.latitude},${station.longitude}`,
-      android: `google.navigation:q=${station.latitude},${station.longitude}`,
-      default: `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
-    });
-    if (url) Linking.openURL(url);
-  };
+  const openInMaps = () =>
+    openNavigation({ latitude: station.latitude, longitude: station.longitude });
 
   const compatibleConnections = getRivianCompatibleConnections(station);
   const isCompatible = compatibleConnections.length > 0;
@@ -131,7 +124,7 @@ export function ChargerDetailScreen({ route }: Props) {
       </View>
 
       <Pressable style={styles.directionsButton} onPress={openInMaps}>
-        <Text style={styles.directionsButtonText}>Directions</Text>
+        <Text style={styles.directionsButtonText}>Start navigation</Text>
       </Pressable>
 
       <Text style={styles.sectionTitle}>Connectors</Text>

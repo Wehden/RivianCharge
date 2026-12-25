@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
-import { ThemeColors } from "../constants/theme";
+import { RADIUS, ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
+import { openNavigation } from "../utils/navigation";
 
 export function TripScreen() {
   const { colors, scheme } = useTheme();
@@ -82,6 +83,21 @@ export function TripScreen() {
             polyline={selectedRoute.coordinates}
           />
 
+          <Pressable
+            style={styles.navButton}
+            onPress={() => {
+              const coords = selectedRoute.coordinates;
+              openNavigation(
+                coords[coords.length - 1],
+                plan.stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude }))
+              );
+            }}
+          >
+            <Text style={styles.navButtonText}>
+              Start navigation{plan.stops.length > 0 ? " with charging stops" : ""}
+            </Text>
+          </Pressable>
+
           <ScrollView style={styles.results} contentContainerStyle={{ paddingBottom: 40 }}>
             <TripResults stops={plan.stops} sightseeing={plan.sightseeing} />
           </ScrollView>
@@ -96,5 +112,14 @@ function createStyles(colors: ThemeColors) {
     container: { flex: 1, backgroundColor: colors.background },
     map: { height: 260 },
     results: { flex: 1 },
+    navButton: {
+      backgroundColor: colors.brand,
+      marginHorizontal: 16,
+      marginTop: 12,
+      paddingVertical: 13,
+      borderRadius: RADIUS.md,
+      alignItems: "center",
+    },
+    navButtonText: { color: colors.brandText, fontWeight: "700", fontSize: 15 },
   });
 }
