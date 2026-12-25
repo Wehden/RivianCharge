@@ -7,13 +7,15 @@ import { isRivianDCFastCompatible } from "./chargerCompat";
 /**
  * Map markers for a trip's charging stops: planned charges get a larger
  * bolt pin with a "-> target%" badge, unplanned stops stay small, and the
- * destination shows the estimated battery on arrival.
+ * destination shows the estimated arrival time and battery.
  */
 export function buildPlanMarkers(
   placed: PlacedStop[],
   destination: Coordinates,
   destinationPercent: number,
-  colors: ThemeColors
+  colors: ThemeColors,
+  /** Estimated arrival clock time at the destination, e.g. "4:10 PM". */
+  arrivalTime?: string | null
 ): LeafletMarkerData[] {
   const stops: LeafletMarkerData[] = placed.map((p) => {
     const arrival =
@@ -45,8 +47,10 @@ export function buildPlanMarkers(
       longitude: destination.longitude,
       color: colors.danger,
       title: "Destination",
-      subtitle: destinationPercent < 0 ? "May not reach on current battery" : `Arrive with ~${pct}%`,
-      badge: `${pct}%`,
+      subtitle:
+        (arrivalTime ? `Arrive ${arrivalTime}` : "Arrive") +
+        (destinationPercent < 0 ? " · may not reach on current battery" : ` with ~${pct}%`),
+      badge: arrivalTime ? `${arrivalTime} · ${pct}%` : `${pct}%`,
     },
   ];
 }
