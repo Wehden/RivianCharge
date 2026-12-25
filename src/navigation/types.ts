@@ -16,5 +16,7 @@ export type RootStackParamList = {
     destinationLabel?: string;
     /** Planned route to follow; omit to route from the user's position. */
     route?: RouteInfo;
+    /** Charging stops along the route, shown and announced during navigation. */
+    stops?: ChargerStation[];
   };
 };

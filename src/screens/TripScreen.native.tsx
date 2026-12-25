@@ -96,6 +96,7 @@ export function TripScreen() {
                   destination: coords[coords.length - 1],
                   destinationLabel: toText,
                   route: selectedRoute,
+                  stops: plan.stops,
                 });
               }}
             >
