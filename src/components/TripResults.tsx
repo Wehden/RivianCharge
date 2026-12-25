@@ -5,9 +5,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ChargerCard } from "./ChargerCard";
 import { SightseeingCard } from "./SightseeingCard";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { RootStackParamList } from "../navigation/types";
-import { ChargerStation, RouteInfo, SightseeingSpot } from "../types";
-import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { ChargerStation, SightseeingSpot } from "../types";
+import { TripChargePlan } from "../hooks/useTripChargePlan";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceMeters } from "../utils/format";
 import { VEHICLE_LABELS } from "../constants/rivian";
@@ -20,12 +21,12 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function TripResults({
   stops,
   sightseeing,
-  route,
+  chargePlan,
 }: {
   stops: ChargerStation[];
   sightseeing: SightseeingSpot[];
-  /** The selected route; enables the charging plan. */
-  route?: RouteInfo | null;
+  /** The trip's charging plan (owned by the screen so the map can show it too). */
+  chargePlan?: TripChargePlan | null;
 }) {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
@@ -33,25 +34,29 @@ export function TripResults({
   const { vehicle } = useVehicle();
   const vehicleLabel = VEHICLE_LABELS[vehicle];
   const { unit } = useUnits();
-  const plan = useTripChargePlan(route ?? null, stops);
-  const placedById = new Map(plan.placed.map((p) => [p.station.id, p]));
+  const plan = chargePlan ?? null;
+  const placedById = new Map((plan?.placed ?? []).map((p) => [p.station.id, p]));
   const fmtDuration = (min: number) => {
     const total = Math.round(min);
     const h = Math.floor(total / 60);
     return h > 0 ? `${h} h ${total % 60} min` : `${total} min`;
   };
-  const destPct = plan.destinationPercent;
+  const destPct = plan?.destinationPercent ?? 0;
   const pctColor = (pct: number) =>
     pct < 5 ? colors.danger : pct < 10 ? colors.warning : colors.textPrimary;
 
   return (
     <View>
-      <Text style={styles.sectionTitle}>
-        Charging stops along the way ({stops.length})
-      </Text>
-      {route && stops.length > 0 ? (
+      {plan && stops.length > 0 ? (
         <View style={styles.planCard}>
-          <Text style={styles.planTitle}>Charging plan</Text>
+          <CollapsibleSection
+            id="trip-plan"
+            inset={0}
+            title="Charging plan"
+            summary={`${plan.plannedCount} planned · arrive ${
+              destPct < 0 ? "0%" : `~${Math.round(destPct)}%`
+            }`}
+          >
           <View style={styles.planRow}>
             <Text style={styles.planLabel}>Starting battery</Text>
             <Stepper
@@ -84,8 +89,14 @@ export function TripResults({
           <Text style={styles.planHint}>
             Estimate from your battery settings; shared with navigation.
           </Text>
+          </CollapsibleSection>
         </View>
       ) : null}
+
+      <CollapsibleSection
+        id="trip-stops"
+        title={`Charging stops along the way (${stops.length})`}
+      >
       {stops.length === 0 ? (
         <Text style={styles.emptyText}>
           No {vehicleLabel}-compatible fast chargers found along this route.
@@ -99,7 +110,7 @@ export function TripResults({
                 station={station}
                 onPress={() => navigation.navigate("ChargerDetail", { station })}
               />
-              {route && placement ? (
+              {plan && placement ? (
                 <Pressable
                   style={[styles.planToggle, placement.plannedTarget != null && styles.planToggleOn]}
                   onPress={() => plan.togglePlanned(station.id)}
@@ -129,13 +140,18 @@ export function TripResults({
           );
         })
       )}
+      </CollapsibleSection>
 
-      <Text style={styles.sectionTitle}>Sightseeing along the way ({sightseeing.length})</Text>
-      {sightseeing.length === 0 ? (
-        <Text style={styles.emptyText}>Nothing notable found along this route.</Text>
-      ) : (
-        sightseeing.map((spot) => <SightseeingCard key={spot.pageId} spot={spot} />)
-      )}
+      <CollapsibleSection
+        id="trip-sightseeing"
+        title={`Sightseeing along the way (${sightseeing.length})`}
+      >
+        {sightseeing.length === 0 ? (
+          <Text style={styles.emptyText}>Nothing notable found along this route.</Text>
+        ) : (
+          sightseeing.map((spot) => <SightseeingCard key={spot.pageId} spot={spot} />)
+        )}
+      </CollapsibleSection>
     </View>
   );
 }
@@ -179,13 +195,13 @@ function createStyles(colors: ThemeColors) {
     planCard: {
       backgroundColor: colors.surface,
       borderRadius: RADIUS.lg,
-      padding: 16,
+      paddingHorizontal: 16,
+      paddingBottom: 12,
       marginHorizontal: 16,
-      marginTop: 6,
+      marginTop: 12,
       marginBottom: 6,
       boxShadow: colors.cardShadow,
     },
-    planTitle: { fontSize: 15, fontWeight: "700", color: colors.textPrimary, marginBottom: 8 },
     planRow: {
       flexDirection: "row",
       alignItems: "center",

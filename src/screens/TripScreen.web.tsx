@@ -1,10 +1,15 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
+import { CollapsibleSection } from "../components/CollapsibleSection";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
+import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { ChargerStation } from "../types";
 import { useTripPlanner } from "../hooks/useTripPlanner";
+
+const NO_STOPS: ChargerStation[] = [];
 
 export function TripScreen() {
   const { colors } = useTheme();
@@ -21,22 +26,30 @@ export function TripScreen() {
     planTrip,
     selectRoute,
   } = useTripPlanner();
+  const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
+  const chargePlan = useTripChargePlan(selectedRoute, plan?.stops ?? NO_STOPS);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      <TripPlannerForm
-        fromText={fromText}
-        onChangeFromText={setFromText}
-        toText={toText}
-        onChangeToText={setToText}
-        onPlan={planTrip}
-        isPlanning={isPlanning}
-        error={error}
-        routes={plan?.routes ?? []}
-        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
-        onSelectRoute={selectRoute}
-        isSwitchingRoute={isSwitchingRoute}
-      />
+      <CollapsibleSection
+        id="trip-planner"
+        title="Plan a trip"
+        summary={toText.trim() ? `to ${toText.trim()}` : undefined}
+      >
+        <TripPlannerForm
+          fromText={fromText}
+          onChangeFromText={setFromText}
+          toText={toText}
+          onChangeToText={setToText}
+          onPlan={planTrip}
+          isPlanning={isPlanning}
+          error={error}
+          routes={plan?.routes ?? []}
+          selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+          onSelectRoute={selectRoute}
+          isSwitchingRoute={isSwitchingRoute}
+        />
+      </CollapsibleSection>
       {plan ? (
         <>
           <Text style={styles.webBanner}>
@@ -45,7 +58,7 @@ export function TripScreen() {
           <TripResults
               stops={plan.stops}
               sightseeing={plan.sightseeing}
-              route={plan.routes[plan.selectedRouteIndex] ?? null}
+              chargePlan={chargePlan}
             />
         </>
       ) : null}

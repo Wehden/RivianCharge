@@ -3,14 +3,20 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
+import { CollapsibleSection } from "../components/CollapsibleSection";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { RADIUS, ThemeColors } from "../constants/theme";
+import { ChargerStation } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
+import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { buildPlanMarkers } from "../utils/planMarkers";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { openNavigation } from "../utils/navigation";
+
+const NO_STOPS: ChargerStation[] = [];
 
 export function TripScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -30,6 +36,7 @@ export function TripScreen() {
   } = useTripPlanner();
   const mapRef = useRef<LeafletMapHandle>(null);
   const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
+  const chargePlan = useTripChargePlan(selectedRoute, plan?.stops ?? NO_STOPS);
 
   useEffect(() => {
     if (selectedRoute) mapRef.current?.fitToCoordinates(selectedRoute.coordinates);
@@ -37,14 +44,12 @@ export function TripScreen() {
 
   const markers: LeafletMarkerData[] = useMemo(() => {
     if (!plan) return [];
-    const stopMarkers: LeafletMarkerData[] = plan.stops.map((station) => ({
-      id: `stop-${station.id}`,
-      latitude: station.latitude,
-      longitude: station.longitude,
-      color: isRivianDCFastCompatible(station) ? colors.success : colors.textMuted,
-      title: station.title,
-      subtitle: station.operatorTitle ?? undefined,
-    }));
+    const stopMarkers = buildPlanMarkers(
+      chargePlan.placed,
+      selectedRoute?.coordinates[selectedRoute.coordinates.length - 1] ?? { latitude: 0, longitude: 0 },
+      chargePlan.destinationPercent,
+      colors
+    );
     const spotMarkers: LeafletMarkerData[] = plan.sightseeing.map((spot) => ({
       id: `spot-${spot.pageId}`,
       latitude: spot.latitude,
@@ -54,23 +59,29 @@ export function TripScreen() {
       subtitle: "Sightseeing",
     }));
     return [...stopMarkers, ...spotMarkers];
-  }, [plan, colors]);
+  }, [plan, colors, chargePlan.placed, chargePlan.destinationPercent, selectedRoute]);
 
   return (
     <View style={styles.container}>
-      <TripPlannerForm
-        fromText={fromText}
-        onChangeFromText={setFromText}
-        toText={toText}
-        onChangeToText={setToText}
-        onPlan={planTrip}
-        isPlanning={isPlanning}
-        error={error}
-        routes={plan?.routes ?? []}
-        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
-        onSelectRoute={selectRoute}
-        isSwitchingRoute={isSwitchingRoute}
-      />
+      <CollapsibleSection
+        id="trip-planner"
+        title="Plan a trip"
+        summary={toText.trim() ? `to ${toText.trim()}` : undefined}
+      >
+        <TripPlannerForm
+          fromText={fromText}
+          onChangeFromText={setFromText}
+          toText={toText}
+          onChangeToText={setToText}
+          onPlan={planTrip}
+          isPlanning={isPlanning}
+          error={error}
+          routes={plan?.routes ?? []}
+          selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+          onSelectRoute={selectRoute}
+          isSwitchingRoute={isSwitchingRoute}
+        />
+      </CollapsibleSection>
 
       {plan && selectedRoute ? (
         <>
@@ -120,7 +131,7 @@ export function TripScreen() {
             <TripResults
               stops={plan.stops}
               sightseeing={plan.sightseeing}
-              route={plan.routes[plan.selectedRouteIndex] ?? null}
+              chargePlan={chargePlan}
             />
           </ScrollView>
         </>
