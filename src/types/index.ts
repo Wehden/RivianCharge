@@ -52,6 +52,15 @@ export interface FerrySegment {
   durationMin: number;
 }
 
+export interface NavLane {
+  /** Directions painted on the lane, e.g. ["straight", "right"]. */
+  indications: string[];
+  /** Whether this lane leads to the next maneuver. */
+  valid: boolean;
+  /** For a valid multi-arrow lane, the arrow that is the route's direction. */
+  validIndication?: string;
+}
+
 export interface NavStep {
   /** Human-readable maneuver, e.g. "Turn left onto Main St". */
   instruction: string;
@@ -61,6 +70,8 @@ export interface NavStep {
   location: Coordinates;
   distanceM: number;
   durationS: number;
+  /** Lanes at the maneuver intersection, when the map data has them. */
+  lanes?: NavLane[];
 }
 
 export interface RouteInfo {

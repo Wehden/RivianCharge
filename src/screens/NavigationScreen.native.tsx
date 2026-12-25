@@ -31,9 +31,13 @@ import { haversineDistanceKm } from "../utils/distance";
 import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { formatClockTime, formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { clampPercent, percentUsed } from "../utils/energy";
+import { LaneGuidance } from "../components/LaneGuidance";
 import { maneuverRotation } from "../utils/instructions";
 
 const NO_STOPS: ChargerStation[] = [];
+
+// Show lane guidance once the next maneuver is this close (metres).
+const LANE_SHOW_WITHIN_M = 800;
 
 type Props = NativeStackScreenProps<RootStackParamList, "Navigation">;
 
@@ -160,6 +164,10 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
 
   const upcoming = guidance?.upcoming;
   const isArrival = status === "arrived" || upcoming?.type === "arrive";
+  // Lanes are only useful once the turn is close.
+  const showLanes =
+    status === "navigating" && !!guidance && guidance.distanceToManeuverM <= LANE_SHOW_WITHIN_M;
+
   const bannerTitle =
     status === "arrived"
       ? "You have arrived"
@@ -247,6 +255,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
             </>
           )}
         </View>
+        {showLanes && upcoming?.lanes ? <LaneGuidance lanes={upcoming.lanes} /> : null}
         <View style={styles.sideButtons} pointerEvents="box-none">
           <MapButton
             icon={voiceEnabled ? "volume-high" : "volume-mute"}

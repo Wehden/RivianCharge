@@ -1,3 +1,4 @@
+import { parseLanes } from "../utils/lanes";
 import { Coordinates, FerrySegment, GeocodeResult, NavStep, RouteInfo } from "../types";
 import { buildInstruction } from "../utils/instructions";
 
@@ -93,6 +94,7 @@ export async function fetchRoutes(
         },
         distanceM: step.distance,
         durationS: step.duration,
+        lanes: parseLanes(step.intersections?.[0]?.lanes),
       }));
 
     return {
