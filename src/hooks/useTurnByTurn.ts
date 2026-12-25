@@ -303,18 +303,24 @@ export function useTurnByTurn({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const nextStop: NextStop | null = useMemo(() => {
-    if (!routeGeo) return null;
-    const i = nextStopIndex(stopsGeo, alongM);
-    if (i === -1) return null;
-    const distanceM = Math.max(0, stopsGeo.stopAlong[i] - alongM);
-    return {
-      station: stopsGeo.stops[i],
-      distanceM,
-      etaMin:
-        routeGeo.totalM > 0 ? routeGeo.route.durationMin * (distanceM / routeGeo.totalM) : 0,
-    };
+  // Every stop still ahead, nearest first.
+  const upcomingStops: NextStop[] = useMemo(() => {
+    if (!routeGeo) return [];
+    return stopsGeo.stops
+      .map((station, i) => ({ station, along: stopsGeo.stopAlong[i] }))
+      .filter((s) => s.along > alongM - STOP_PASSED_M)
+      .sort((a, b) => a.along - b.along)
+      .map(({ station, along }) => {
+        const distanceM = Math.max(0, along - alongM);
+        return {
+          station,
+          distanceM,
+          etaMin:
+            routeGeo.totalM > 0 ? routeGeo.route.durationMin * (distanceM / routeGeo.totalM) : 0,
+        };
+      });
   }, [routeGeo, stopsGeo, alongM]);
+  const nextStop: NextStop | null = upcomingStops[0] ?? null;
 
   const guidance: Guidance | null = useMemo(() => {
     if (!routeGeo) return null;
@@ -337,6 +343,7 @@ export function useTurnByTurn({
     route: routeGeo?.route ?? null,
     guidance,
     nextStop,
+    upcomingStops,
     isRerouting,
     isBackgroundTracking,
     travelledM,

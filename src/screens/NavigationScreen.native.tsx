@@ -2,13 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useKeepAwake } from "expo-keep-awake";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { RADIUS, ThemeColors } from "../constants/theme";
 import { useBattery } from "../context/BatteryContext";
 import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
+import { useVehicle } from "../context/VehicleContext";
+import { RIVIAN_ESTIMATED_PEAK_DC_KW } from "../constants/rivian";
+import { simulateTrip } from "../utils/tripEnergy";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
 import { ChargerStation } from "../types";
@@ -36,10 +39,14 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   // Battery is estimated from the last level the user set, minus energy
   // used for the distance driven since. Adjusting it re-bases the estimate.
   const [batteryBase, setBatteryBase] = useState({ percent: savedPercent, travelledM: 0 });
+  const { vehicle } = useVehicle();
+  // Stops the user plans to charge at (station id -> target battery %).
+  const [plannedTargets, setPlannedTargets] = useState<Record<number, number>>({});
+  const [chargeTarget, setChargeTarget] = useState(80);
   const [foundStops, setFoundStops] = useState<ChargerStation[]>(NO_STOPS);
   const stops = passedStops ?? foundStops;
 
-  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting, isBackgroundTracking, travelledM } =
+  const { status, errorMessage, position, heading, route, guidance, nextStop, upcomingStops, isRerouting, isBackgroundTracking, travelledM } =
     useTurnByTurn({
     initialRoute: plannedRoute,
     destination,
@@ -106,9 +113,39 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     setBatteryBase({ percent: next, travelledM });
     setPercent(next);
   };
-  const stopArrivalPercent = nextStop
-    ? currentPercent - percentUsed(nextStop.distanceM, kWhPerKm, packKWh)
-    : null;
+  const peakKW =
+    RIVIAN_ESTIMATED_PEAK_DC_KW[vehicle].largePack ?? RIVIAN_ESTIMATED_PEAK_DC_KW[vehicle].maxPack;
+  const sim = simulateTrip({
+    startPercent: currentPercent,
+    kWhPerKm,
+    packKWh,
+    vehiclePeakKW: peakKW,
+    stops: upcomingStops.map((s) => ({
+      id: s.station.id,
+      distanceM: s.distanceM,
+      powerKW: bestRivianPowerKW(s.station),
+    })),
+    remainingM: guidance?.remainingM ?? 0,
+    plannedTargets,
+  });
+  const stopArrivalPercent = nextStop ? sim.stops[0]?.arrivalPercent ?? null : null;
+  const nextStopPlan = nextStop ? sim.stops[0] : null;
+  const hasPlannedCharging = upcomingStops.some((s) => plannedTargets[s.station.id] != null);
+  const togglePlanned = (id: number) =>
+    setPlannedTargets((current) => {
+      const next = { ...current };
+      if (next[id] != null) delete next[id];
+      else next[id] = chargeTarget;
+      return next;
+    });
+  const changeChargeTarget = (delta: number) => {
+    const next = Math.max(50, Math.min(100, chargeTarget + delta));
+    setChargeTarget(next);
+    setPlannedTargets((current) =>
+      Object.fromEntries(Object.keys(current).map((id) => [id, next]))
+    );
+  };
+
   const stopEta = nextStop
     ? new Date(Date.now() + nextStop.etaMin * 60000).toLocaleTimeString([], {
         hour: "numeric",
@@ -127,12 +164,10 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
           ? "Finding a route..."
           : upcoming?.instruction ?? "Continue to your destination";
 
-  // Battery at the destination, assuming no charging on the way.
-  const destinationPercent = guidance
-    ? currentPercent - percentUsed(guidance.remainingM, kWhPerKm, packKWh)
-    : null;
+  // Battery at the destination, including any charging planned on the way.
+  const destinationPercent = guidance ? sim.destinationPercent : null;
   const eta = guidance
-    ? new Date(Date.now() + guidance.remainingMin * 60000).toLocaleTimeString([], {
+    ? new Date(Date.now() + (guidance.remainingMin + sim.totalChargeMin) * 60000).toLocaleTimeString([], {
         hour: "numeric",
         minute: "2-digit",
       })
@@ -187,6 +222,48 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         polyline={route?.coordinates}
       />
 
+      {status === "navigating" && upcomingStops.length > 0 ? (
+        <View style={styles.planStrip}>
+          <View style={styles.targetPill}>
+            <Text style={styles.targetLabel}>Charge to</Text>
+            <Pressable onPress={() => changeChargeTarget(-10)} hitSlop={6}>
+              <Ionicons name="remove-circle-outline" size={20} color={colors.textSecondary} />
+            </Pressable>
+            <Text style={styles.targetValue}>{chargeTarget}%</Text>
+            <Pressable onPress={() => changeChargeTarget(10)} hitSlop={6}>
+              <Ionicons name="add-circle-outline" size={20} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {upcomingStops.slice(0, 12).map((s, i) => {
+              const planned = plannedTargets[s.station.id] != null;
+              const arrival = sim.stops[i]?.arrivalPercent ?? 0;
+              return (
+                <Pressable
+                  key={s.station.id}
+                  style={[styles.chip, planned && styles.chipActive]}
+                  onPress={() => togglePlanned(s.station.id)}
+                >
+                  <Ionicons
+                    name={planned ? "flash" : "flash-outline"}
+                    size={14}
+                    color={planned ? colors.brandText : colors.success}
+                  />
+                  <Text
+                    style={[styles.chipText, planned && styles.chipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {s.station.title} · {formatDistanceMeters(s.distanceM, unit)} ·{" "}
+                    {arrival < 0 ? "!" : `${Math.round(arrival)}%`}
+                    {planned ? ` → ${plannedTargets[s.station.id]}%` : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
       {status === "navigating" ? (
         <View style={styles.batteryBar}>
           <Ionicons name="battery-half" size={18} color={colors.textSecondary} />
@@ -217,6 +294,12 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
                 ? ` · ${formatPowerKW(bestRivianPowerKW(nextStop.station))}`
                 : ""}
             </Text>
+            {nextStopPlan && nextStopPlan.chargeMin > 0 ? (
+              <Text style={styles.stopMeta}>
+                Charging to {plannedTargets[nextStop.station.id]}% · ~
+                {Math.round(nextStopPlan.chargeMin)} min
+              </Text>
+            ) : null}
           </View>
           {stopArrivalPercent != null ? (
             <View style={styles.arrivalBox}>
@@ -249,6 +332,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
               </Text>
               <Text style={styles.footerSub}>
                 Arrive {eta}
+                {sim.totalChargeMin > 0 ? ` (incl. ${Math.round(sim.totalChargeMin)} min charging)` : ""}
                 {destinationPercent != null && status === "navigating" ? (
                   <>
                     {" with "}
@@ -267,7 +351,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
                         ? "0% (may not reach)"
                         : `~${Math.round(destinationPercent)}%`}
                     </Text>
-                    {nextStop ? " if you don't charge" : ""}
+                    {nextStop && !hasPlannedCharging ? " if you don't charge" : ""}
                   </>
                 ) : null}
                 {destinationLabel ? ` · ${destinationLabel}` : ""}
@@ -330,6 +414,42 @@ function createStyles(colors: ThemeColors) {
     arrivalBox: { alignItems: "flex-end" },
     arrivalPercent: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
     arrivalLabel: { fontSize: 11, color: colors.textMuted },
+    planStrip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    targetPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.surfaceMuted,
+    },
+    targetLabel: { fontSize: 12, color: colors.textMuted },
+    targetValue: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      maxWidth: 260,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderRadius: RADIUS.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+    chipText: { fontSize: 12, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 },
+    chipTextActive: { color: colors.brandText },
     batteryBar: {
       flexDirection: "row",
       alignItems: "center",
