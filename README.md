@@ -100,6 +100,12 @@ cp .env.example .env
 # edit .env and set EXPO_PUBLIC_OCM_API_KEY
 ```
 
+### Publishing to the app stores
+
+See [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md) for the release checklist (rename, production
+map providers, accounts, EAS build/submit, review risks) and
+[docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) for a privacy policy draft.
+
 ### Optional: posted speed limits (self-hosted OSRM)
 
 The navigation screen can show the posted speed limit, but the public OSRM

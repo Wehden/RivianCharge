@@ -206,6 +206,17 @@ export function SettingsScreen() {
         Checked whenever you open the Favorites tab, by re-fetching your
         favorited chargers' current status from Open Charge Map.
       </Text>
+
+      <Text style={styles.sectionTitle}>About</Text>
+      <Pressable
+        style={[styles.linkRow, { marginBottom: 32 }]}
+        onPress={() => rootNavigation.navigate("About")}
+        accessibilityRole="button"
+      >
+        <Ionicons name="information-circle-outline" size={20} color={colors.textPrimary} />
+        <Text style={styles.linkRowText}>About & data sources</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
     </ScrollView>
   );
 }

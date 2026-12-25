@@ -1,20 +1,14 @@
+import { PROVIDERS } from "../config/providers";
 import { parseLanes } from "../utils/lanes";
 import { parseMaxspeed } from "../utils/speedLimit";
 import { Coordinates, FerrySegment, GeocodeResult, NavStep, RouteInfo } from "../types";
 import { buildInstruction } from "../utils/instructions";
 
-// Both of these hit OpenStreetMap's shared public demo servers, which are
-// fine for light/personal use but explicitly not meant for production
-// traffic (rate limits apply, no uptime guarantee). Swap in a self-hosted
-// or paid instance before shipping this to real users - see README.
-const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const PUBLIC_OSRM_URL = "https://router.project-osrm.org/route/v1/driving";
-// Optional self-hosted OSRM (e.g. http://host:5000/route/v1/driving). The
-// public demo server rejects `annotations=maxspeed` outright, so posted speed
-// limits are only requested when a custom server is configured.
-const CUSTOM_OSRM_URL = process.env.EXPO_PUBLIC_OSRM_URL;
-const OSRM_URL = CUSTOM_OSRM_URL || PUBLIC_OSRM_URL;
-const SUPPORTS_MAXSPEED = !!CUSTOM_OSRM_URL;
+// Provider URLs come from src/config/providers.ts. The defaults are
+// OpenStreetMap's shared demo servers - not for production traffic.
+const NOMINATIM_URL = PROVIDERS.geocoderUrl;
+const OSRM_URL = PROVIDERS.routingUrl;
+const SUPPORTS_MAXSPEED = PROVIDERS.routingSupportsMaxspeed;
 
 // Nominatim's usage policy wants a User-Agent identifying the app. Browsers
 // silently drop this header on `fetch` (send Referer instead, which also
