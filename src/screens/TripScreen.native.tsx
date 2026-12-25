@@ -11,6 +11,7 @@ import { ChargerStation } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { formatClockTime } from "../utils/format";
 import { buildPlanMarkers } from "../utils/planMarkers";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
@@ -42,13 +43,19 @@ export function TripScreen() {
     if (selectedRoute) mapRef.current?.fitToCoordinates(selectedRoute.coordinates);
   }, [selectedRoute]);
 
+  // Assumes leaving now: drive time plus any planned charging.
+  const arrivalTime = selectedRoute
+    ? formatClockTime(Date.now() + (chargePlan.driveMin + chargePlan.totalChargeMin) * 60000)
+    : null;
+
   const markers: LeafletMarkerData[] = useMemo(() => {
     if (!plan) return [];
     const stopMarkers = buildPlanMarkers(
       chargePlan.placed,
       selectedRoute?.coordinates[selectedRoute.coordinates.length - 1] ?? { latitude: 0, longitude: 0 },
       chargePlan.destinationPercent,
-      colors
+      colors,
+      arrivalTime
     );
     const spotMarkers: LeafletMarkerData[] = plan.sightseeing.map((spot) => ({
       id: `spot-${spot.pageId}`,
@@ -59,7 +66,7 @@ export function TripScreen() {
       subtitle: "Sightseeing",
     }));
     return [...stopMarkers, ...spotMarkers];
-  }, [plan, colors, chargePlan.placed, chargePlan.destinationPercent, selectedRoute]);
+  }, [plan, colors, chargePlan.placed, chargePlan.destinationPercent, selectedRoute, arrivalTime]);
 
   return (
     <View style={styles.container}>

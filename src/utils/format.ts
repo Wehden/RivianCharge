@@ -24,3 +24,8 @@ export function formatPowerKW(kw: number | null): string {
   if (kw == null || kw <= 0) return "Unknown power";
   return `${kw} kW`;
 }
+
+/** Local clock time such as "4:10 PM" for a timestamp in milliseconds. */
+export function formatClockTime(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}

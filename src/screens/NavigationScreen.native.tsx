@@ -20,7 +20,7 @@ import { ChargerStation } from "../types";
 import { fetchChargingStopsAlongRoute } from "../api/tripStops";
 import { haversineDistanceKm } from "../utils/distance";
 import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
-import { formatDistanceMeters, formatPowerKW } from "../utils/format";
+import { formatClockTime, formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { clampPercent, percentUsed } from "../utils/energy";
 import { maneuverRotation } from "../utils/instructions";
 
@@ -87,9 +87,9 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     if (position) mapRef.current?.setNavigationPosition(position, heading, true);
   }, [position, heading]);
 
-  const markers: LeafletMarkerData[] = useMemo(
-    () => [
-      ...stops.map((station) => ({
+  const stopMarkers: LeafletMarkerData[] = useMemo(
+    () =>
+      stops.map((station) => ({
         id: `stop-${station.id}`,
         latitude: station.latitude,
         longitude: station.longitude,
@@ -107,16 +107,8 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         emphasis: plannedTargets[station.id] != null,
         badge: plannedTargets[station.id] != null ? `→ ${plannedTargets[station.id]}%` : undefined,
       })),
-      {
-        id: "destination",
-        latitude: destination.latitude,
-        longitude: destination.longitude,
-        color: colors.danger,
-        title: destinationLabel ?? "Destination",
-      },
-    ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destination, destinationLabel, colors, stops, plannedTargets]
+    [colors, stops, plannedTargets]
   );
 
   const currentPercent = clampPercent(
@@ -147,10 +139,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const hasPlannedCharging = upcomingStops.some((s) => plannedTargets[s.station.id] != null);
 
   const stopEta = nextStop
-    ? new Date(Date.now() + nextStop.etaMin * 60000).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
+    ? formatClockTime(Date.now() + nextStop.etaMin * 60000)
     : null;
 
   // The trip is done, so don't carry its charging plan into the next one.
@@ -172,11 +161,27 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   // Battery at the destination, including any charging planned on the way.
   const destinationPercent = guidance ? sim.destinationPercent : null;
   const eta = guidance
-    ? new Date(Date.now() + (guidance.remainingMin + sim.totalChargeMin) * 60000).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
+    ? formatClockTime(Date.now() + (guidance.remainingMin + sim.totalChargeMin) * 60000)
     : null;
+
+  // Destination pin shows the arrival time. It only changes when the
+  // minute-rounded estimate does, so the pins aren't redrawn every GPS fix.
+  const markers: LeafletMarkerData[] = useMemo(
+    () => [
+      ...stopMarkers,
+      {
+        id: "destination",
+        latitude: destination.latitude,
+        longitude: destination.longitude,
+        color: colors.danger,
+        title: destinationLabel ?? "Destination",
+        subtitle: eta ? `Arrive ${eta}` : undefined,
+        badge: eta ?? undefined,
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stopMarkers, destination, destinationLabel, colors, eta]
+  );
 
   return (
     <View style={styles.container}>
