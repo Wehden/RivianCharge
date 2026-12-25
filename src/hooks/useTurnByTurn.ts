@@ -5,6 +5,7 @@ import { fetchRoutes } from "../api/routing";
 import { startNavigationTracking, NavigationTracking } from "../tasks/navigationLocation";
 import { UnitSystem } from "../context/UnitsContext";
 import { ChargerStation, Coordinates, NavStep, RouteInfo } from "../types";
+import { haversineDistanceKm } from "../utils/distance";
 import { cumulativeDistances, snapToRoute, stepPositions } from "../utils/routeProgress";
 
 export type NavStatus = "locating" | "routing" | "navigating" | "arrived" | "error";
@@ -66,6 +67,8 @@ function buildGeo(route: RouteInfo): RouteGeo {
 export interface NextStop {
   station: ChargerStation;
   distanceM: number;
+  /** Estimated minutes until reaching it. */
+  etaMin: number;
 }
 
 export interface Guidance {
@@ -121,6 +124,9 @@ export function useTurnByTurn({
   const [alongM, setAlongM] = useState(0);
   const [isRerouting, setIsRerouting] = useState(false);
   const [isBackgroundTracking, setIsBackgroundTracking] = useState(false);
+  const [travelledM, setTravelledM] = useState(0);
+  const lastFix = useRef<Coordinates | null>(null);
+  const travelledRef = useRef(0);
 
   // Mutable state read from the location callback, which is created once.
   const geoRef = useRef(routeGeo);
@@ -193,6 +199,15 @@ export function useTurnByTurn({
       if (accuracy != null && accuracy > MAX_ACCURACY_M) return;
       const p = { latitude, longitude };
       setPosition(p);
+      // Total distance driven (survives reroutes), for the battery estimate.
+      if (lastFix.current) {
+        const stepM = haversineDistanceKm(lastFix.current, p) * 1000;
+        if (stepM < 1000) {
+          travelledRef.current += stepM;
+          setTravelledM(travelledRef.current);
+        }
+      }
+      lastFix.current = p;
       // Heading is meaningless (-1) when stationary.
       if (h != null && h >= 0 && (speed ?? 0) > 1) setHeading(h);
 
@@ -292,9 +307,12 @@ export function useTurnByTurn({
     if (!routeGeo) return null;
     const i = nextStopIndex(stopsGeo, alongM);
     if (i === -1) return null;
+    const distanceM = Math.max(0, stopsGeo.stopAlong[i] - alongM);
     return {
       station: stopsGeo.stops[i],
-      distanceM: Math.max(0, stopsGeo.stopAlong[i] - alongM),
+      distanceM,
+      etaMin:
+        routeGeo.totalM > 0 ? routeGeo.route.durationMin * (distanceM / routeGeo.totalM) : 0,
     };
   }, [routeGeo, stopsGeo, alongM]);
 
@@ -321,5 +339,6 @@ export function useTurnByTurn({
     nextStop,
     isRerouting,
     isBackgroundTracking,
+    travelledM,
   };
 }

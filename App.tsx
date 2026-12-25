@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { BatteryProvider } from "./src/context/BatteryContext";
 import { FavoritesProvider } from "./src/context/FavoritesContext";
 import { HomeChargerProvider } from "./src/context/HomeChargerContext";
 import { NotificationsProvider } from "./src/context/NotificationsContext";
@@ -24,15 +25,17 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <VehicleProvider>
-          <UnitsProvider>
-            <FavoritesProvider>
-              <HomeChargerProvider>
-                <NotificationsProvider>
-                  <ThemedApp />
-                </NotificationsProvider>
-              </HomeChargerProvider>
-            </FavoritesProvider>
-          </UnitsProvider>
+          <BatteryProvider>
+            <UnitsProvider>
+              <FavoritesProvider>
+                <HomeChargerProvider>
+                  <NotificationsProvider>
+                    <ThemedApp />
+                  </NotificationsProvider>
+                </HomeChargerProvider>
+              </FavoritesProvider>
+            </UnitsProvider>
+          </BatteryProvider>
         </VehicleProvider>
       </ThemeProvider>
     </SafeAreaProvider>

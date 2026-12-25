@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
 import { RADIUS, ThemeColors } from "../constants/theme";
+import { useBattery } from "../context/BatteryContext";
 import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
@@ -15,6 +16,7 @@ import { fetchChargingStopsAlongRoute } from "../api/tripStops";
 import { haversineDistanceKm } from "../utils/distance";
 import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { formatDistanceMeters, formatPowerKW } from "../utils/format";
+import { clampPercent, percentUsed } from "../utils/energy";
 import { maneuverRotation } from "../utils/instructions";
 
 const NO_STOPS: ChargerStation[] = [];
@@ -30,10 +32,14 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const { unit } = useUnits();
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const mapRef = useRef<LeafletMapHandle>(null);
+  const { percent: savedPercent, setPercent, packKWh, kWhPerKm } = useBattery();
+  // Battery is estimated from the last level the user set, minus energy
+  // used for the distance driven since. Adjusting it re-bases the estimate.
+  const [batteryBase, setBatteryBase] = useState({ percent: savedPercent, travelledM: 0 });
   const [foundStops, setFoundStops] = useState<ChargerStation[]>(NO_STOPS);
   const stops = passedStops ?? foundStops;
 
-  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting, isBackgroundTracking } =
+  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting, isBackgroundTracking, travelledM } =
     useTurnByTurn({
     initialRoute: plannedRoute,
     destination,
@@ -91,6 +97,24 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [destination, destinationLabel, colors, stops]
   );
+
+  const currentPercent = clampPercent(
+    batteryBase.percent - percentUsed(travelledM - batteryBase.travelledM, kWhPerKm, packKWh)
+  );
+  const adjustBattery = (delta: number) => {
+    const next = Math.round(clampPercent(currentPercent + delta));
+    setBatteryBase({ percent: next, travelledM });
+    setPercent(next);
+  };
+  const stopArrivalPercent = nextStop
+    ? currentPercent - percentUsed(nextStop.distanceM, kWhPerKm, packKWh)
+    : null;
+  const stopEta = nextStop
+    ? new Date(Date.now() + nextStop.etaMin * 60000).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
 
   const upcoming = guidance?.upcoming;
   const isArrival = status === "arrived" || upcoming?.type === "arrive";
@@ -159,21 +183,56 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         polyline={route?.coordinates}
       />
 
+      {status === "navigating" ? (
+        <View style={styles.batteryBar}>
+          <Ionicons name="battery-half" size={18} color={colors.textSecondary} />
+          <Text style={styles.batteryText}>Battery ~{Math.round(currentPercent)}%</Text>
+          <View style={{ flex: 1 }} />
+          <Pressable style={styles.batteryButton} onPress={() => adjustBattery(-5)} hitSlop={6}>
+            <Ionicons name="remove" size={18} color={colors.textPrimary} />
+          </Pressable>
+          <Pressable style={styles.batteryButton} onPress={() => adjustBattery(5)} hitSlop={6}>
+            <Ionicons name="add" size={18} color={colors.textPrimary} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {nextStop && status === "navigating" ? (
         <Pressable
           style={styles.stopBar}
           onPress={() => navigation.navigate("ChargerDetail", { station: nextStop.station })}
         >
           <Ionicons name="flash" size={18} color={colors.success} />
-          <Text style={styles.stopText} numberOfLines={1}>
-            Next charger: {nextStop.station.title}
-          </Text>
-          <Text style={styles.stopMeta}>
-            {formatDistanceMeters(nextStop.distanceM, unit)}
-            {bestRivianPowerKW(nextStop.station)
-              ? ` · ${formatPowerKW(bestRivianPowerKW(nextStop.station))}`
-              : ""}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.stopText} numberOfLines={1}>
+              Next charger: {nextStop.station.title}
+            </Text>
+            <Text style={styles.stopMeta}>
+              {formatDistanceMeters(nextStop.distanceM, unit)} · ETA {stopEta}
+              {bestRivianPowerKW(nextStop.station)
+                ? ` · ${formatPowerKW(bestRivianPowerKW(nextStop.station))}`
+                : ""}
+            </Text>
+          </View>
+          {stopArrivalPercent != null ? (
+            <View style={styles.arrivalBox}>
+              <Text
+                style={[
+                  styles.arrivalPercent,
+                  stopArrivalPercent < 5
+                    ? { color: colors.danger }
+                    : stopArrivalPercent < 10
+                      ? { color: colors.warning }
+                      : null,
+                ]}
+              >
+                {Math.max(0, Math.round(stopArrivalPercent))}%
+              </Text>
+              <Text style={styles.arrivalLabel}>
+                {stopArrivalPercent < 0 ? "may not reach" : "on arrival"}
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
       ) : null}
 
@@ -241,8 +300,30 @@ function createStyles(colors: ThemeColors) {
       paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    stopText: { flex: 1, color: colors.textPrimary, fontWeight: "600", fontSize: 14 },
-    stopMeta: { color: colors.textSecondary, fontSize: 13 },
+    stopText: { color: colors.textPrimary, fontWeight: "600", fontSize: 14 },
+    stopMeta: { color: colors.textSecondary, fontSize: 13, marginTop: 1 },
+    arrivalBox: { alignItems: "flex-end" },
+    arrivalPercent: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
+    arrivalLabel: { fontSize: 11, color: colors.textMuted },
+    batteryBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    batteryText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
+    batteryButton: {
+      width: 34,
+      height: 34,
+      borderRadius: RADIUS.sm,
+      backgroundColor: colors.surfaceMuted,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     footer: {
       flexDirection: "row",
       alignItems: "center",
