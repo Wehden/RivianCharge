@@ -80,3 +80,17 @@ export const RIVIAN_ESTIMATED_PEAK_DC_KW: Record<
 // Below this, a DC "fast" charger is slow enough that it's not worth a
 // road-trip stop - useful as a default list/map filter threshold.
 export const USEFUL_DC_FAST_MIN_KW = 50;
+
+// Rough starting points for the arrival-battery estimate, NOT manufacturer
+// specs: usable pack size (kWh) and real-world highway-ish consumption
+// (kWh per 100 km). Pack size and efficiency vary a lot by pack option,
+// wheels, load, speed, and weather, and the R2 numbers are placeholders
+// until it's in production. Users can override both in Settings.
+export const DEFAULT_ENERGY_ESTIMATE: Record<
+  RivianModel,
+  { packKWh: number; kWhPer100km: number }
+> = {
+  r1t: { packKWh: 135, kWhPer100km: 32 },
+  r1s: { packKWh: 135, kWhPer100km: 32 },
+  r2: { packKWh: 80, kWhPer100km: 22 },
+};

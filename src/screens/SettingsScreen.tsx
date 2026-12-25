@@ -15,7 +15,9 @@ import { useHomeCharger } from "../context/HomeChargerContext";
 import { ColorTheme, RADIUS, ThemeColors } from "../constants/theme";
 import { ThemePreference, useTheme } from "../context/ThemeContext";
 import { useNotificationsSettings } from "../context/NotificationsContext";
+import { useBattery } from "../context/BatteryContext";
 import { useUnits } from "../context/UnitsContext";
+import { kWhPer100kmFromMilesPerKWh, milesPerKWhFromKWhPer100km } from "../utils/energy";
 import { useVehicle } from "../context/VehicleContext";
 import {
   CONNECTOR_IDS,
@@ -144,6 +146,9 @@ export function SettingsScreen() {
 
       <Text style={styles.sectionTitle}>Home Charger</Text>
       <HomeChargerSection colors={colors} styles={styles} />
+
+      <Text style={styles.sectionTitle}>Battery estimate</Text>
+      <BatterySection colors={colors} styles={styles} />
 
       <Text style={styles.sectionTitle}>Units</Text>
       <View style={styles.optionGroup}>
@@ -304,6 +309,82 @@ function HomeChargerSection({
         If you have a charger installed at home, set its location here to
         show it on the map as a red pin, easy to tell apart from public
         chargers.
+      </Text>
+    </View>
+  );
+}
+
+function BatterySection({
+  colors,
+  styles,
+}: {
+  colors: ThemeColors;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const { unit } = useUnits();
+  const { packKWh, kWhPerKm, packKWhOverride, kWhPer100kmOverride, setPackKWh, setKWhPer100km } =
+    useBattery();
+  const imperial = unit === "imperial";
+  const effKWhPer100 = kWhPer100kmOverride ?? kWhPerKm * 100;
+  const display = (n: number) => String(Math.round(n * 10) / 10);
+
+  const [packText, setPackText] = useState(packKWhOverride != null ? display(packKWhOverride) : "");
+  const [effText, setEffText] = useState(
+    kWhPer100kmOverride != null
+      ? display(imperial ? milesPerKWhFromKWhPer100km(kWhPer100kmOverride) : kWhPer100kmOverride)
+      : ""
+  );
+
+  const commitPack = () => {
+    const v = parseFloat(packText);
+    if (packText.trim() === "" || Number.isNaN(v) || v < 20 || v > 250) {
+      setPackText("");
+      setPackKWh(null);
+    } else {
+      setPackKWh(v);
+    }
+  };
+  const commitEff = () => {
+    const v = parseFloat(effText);
+    const valid = imperial ? v >= 0.8 && v <= 6 : v >= 8 && v <= 80;
+    if (effText.trim() === "" || Number.isNaN(v) || !valid) {
+      setEffText("");
+      setKWhPer100km(null);
+    } else {
+      setKWhPer100km(imperial ? kWhPer100kmFromMilesPerKWh(v) : v);
+    }
+  };
+
+  return (
+    <View>
+      <Text style={styles.subLabel}>Usable battery (kWh)</Text>
+      <TextInput
+        style={styles.input}
+        keyboardType="decimal-pad"
+        placeholder={`${display(packKWh)} (default estimate)`}
+        placeholderTextColor={colors.textMuted}
+        value={packText}
+        onChangeText={setPackText}
+        onEndEditing={commitPack}
+      />
+      <Text style={styles.subLabel}>
+        Consumption ({imperial ? "miles per kWh" : "kWh per 100 km"})
+      </Text>
+      <TextInput
+        style={styles.input}
+        keyboardType="decimal-pad"
+        placeholder={`${display(imperial ? milesPerKWhFromKWhPer100km(effKWhPer100) : effKWhPer100)} (default estimate)`}
+        placeholderTextColor={colors.textMuted}
+        value={effText}
+        onChangeText={setEffText}
+        onEndEditing={commitEff}
+      />
+      <Text style={styles.hint}>
+        Used to estimate your battery level on arrival at the next charger
+        during navigation. The defaults are rough guesses for your model, not
+        manufacturer specs - real range varies with pack, speed, weather, and
+        load, so enter your own numbers for better estimates. Leave a field
+        empty to use the default.
       </Text>
     </View>
   );
