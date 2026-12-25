@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import * as Speech from "expo-speech";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchRoutes } from "../api/routing";
+import { startNavigationTracking, NavigationTracking } from "../tasks/navigationLocation";
 import { UnitSystem } from "../context/UnitsContext";
 import { ChargerStation, Coordinates, NavStep, RouteInfo } from "../types";
 import { cumulativeDistances, snapToRoute, stepPositions } from "../utils/routeProgress";
@@ -108,6 +109,7 @@ export function useTurnByTurn({
   const [heading, setHeading] = useState<number | null>(null);
   const [alongM, setAlongM] = useState(0);
   const [isRerouting, setIsRerouting] = useState(false);
+  const [isBackgroundTracking, setIsBackgroundTracking] = useState(false);
 
   // Mutable state read from the location callback, which is created once.
   const geoRef = useRef(routeGeo);
@@ -138,7 +140,7 @@ export function useTurnByTurn({
   }, [voiceEnabled]);
 
   useEffect(() => {
-    let subscription: Location.LocationSubscription | null = null;
+    let tracking: NavigationTracking | null = null;
     let isMounted = true;
 
     const say = (text: string) => {
@@ -247,15 +249,12 @@ export function useTurnByTurn({
         return;
       }
       try {
-        subscription = await Location.watchPositionAsync(
-          {
-            accuracy: Location.Accuracy.BestForNavigation,
-            timeInterval: 1000,
-            distanceInterval: 5,
-          },
-          onFix
-        );
-        if (!isMounted) subscription.remove();
+        tracking = await startNavigationTracking(onFix);
+        if (!isMounted) {
+          tracking.stop();
+          return;
+        }
+        setIsBackgroundTracking(tracking.isBackground);
       } catch {
         if (isMounted) {
           setErrorMessage("Couldn't start location tracking.");
@@ -266,7 +265,7 @@ export function useTurnByTurn({
 
     return () => {
       isMounted = false;
-      subscription?.remove();
+      tracking?.stop();
       Speech.stop();
     };
     // Starts once per screen; the destination is fixed for the session.
@@ -305,5 +304,6 @@ export function useTurnByTurn({
     guidance,
     nextStop,
     isRerouting,
+    isBackgroundTracking,
   };
 }
