@@ -10,7 +10,7 @@ names, a synthetic route with lane and speed-limit data, sample trip history) an
 | `screenshots/android-phone/` | 1080 x 1920 | Google Play phone screenshots |
 | `play-feature-graphic-1024x500.png` | 1024 x 500 | Google Play feature graphic (required) |
 
-Screens: `01-find-chargers`, `02-plan-trip`, `03-navigate`, `04-trip-history`, `05-trip-summary`.
+Screens: `01-find-chargers`, `02-trip-planner`, `03-trip-route`, `04-navigate`, `05-trip-history`, `06-trip-summary`.
 
 ## Before uploading
 
@@ -26,5 +26,10 @@ Screens: `01-find-chargers`, `02-plan-trip`, `03-navigate`, `04-trip-history`, `
   rules and your branding choices.
 - **Real device.** These come from the web build, not a phone. Store reviewers expect screenshots
   that look like the shipped app, so retake any that differ once you have run it on a device.
+
+Routes: the route lines come from real OSRM street geometry saved in
+`scripts/store-screenshots/routes/*.json` (San Francisco to Sacramento, and to the four fictional
+chargers), so they follow actual roads. The stand-in map tiles also draw those roads so the line
+visibly sits on a street; with real tiles the line follows the real map.
 
 Requirements: `npm i -D playwright && npx playwright install chromium` (or set `PLAYWRIGHT_DIR`).

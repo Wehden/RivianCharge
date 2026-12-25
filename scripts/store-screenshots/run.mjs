@@ -49,22 +49,32 @@ const meters = (a, b) => {
   return Math.hypot(dx, dy) * 6371000;
 };
 
+// Real street geometry from OSRM (fetched once, saved in ./routes) so the route line in the
+// screenshots follows roads. Each file: { dest: [lat, lon], distance, duration, coordinates: [[lon, lat], ...] }.
+const ROUTES = ["sacramento", "charger0", "charger1", "charger2", "charger3"].map((n) =>
+  JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "routes", `${n}.json`), "utf8")));
+
 function mockRoute(o, d) {
-  const n = 80;
-  const coords = Array.from({ length: n + 1 }, (_, i) => [o[0] + ((d[0] - o[0]) * i) / n, o[1] + ((d[1] - o[1]) * i) / n]);
-  const total = meters(o, d);
+  // d = [lon, lat]. Use the saved route that ends nearest the requested destination.
+  const best = ROUTES.map((r) => ({ r, off: meters([r.dest[1], r.dest[0]], d) })).sort((x, y) => x.off - y.off)[0];
+  const saved = best && best.off < 500 ? best.r : null;
+  const coords = saved ? saved.coordinates : Array.from({ length: 81 }, (_, i) => [o[0] + ((d[0] - o[0]) * i) / 80, o[1] + ((d[1] - o[1]) * i) / 80]);
+  const cum = [0];
+  for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + meters(coords[i - 1], coords[i]));
+  const total = cum[cum.length - 1];
   const turnAt = Math.min(600, total * 0.4);
-  const ti = Math.max(1, Math.round((turnAt / total) * n));
+  const ti = Math.max(1, cum.findIndex((c) => c >= turnAt));
+  const n = coords.length - 1;
   const step = (name, type, modifier, loc, distance, extra = {}) => ({
     name, mode: "driving", distance, duration: distance / 13, maneuver: { type, modifier, location: loc }, intersections: [{ location: loc, ...extra }], });
   return {
     code: "Ok",
     routes: [{
-      distance: total, duration: total / 14, geometry: { coordinates: coords },
+      distance: saved ? saved.distance : total, duration: saved ? saved.duration : total / 14, geometry: { coordinates: coords },
       legs: [{
         steps: [
-          step("Market Street", "depart", undefined, coords[0], turnAt),
-          step("Harbor Boulevard", "turn", "left", coords[ti], total - turnAt, {
+          step("Market Street", "depart", undefined, coords[0], cum[ti]),
+          step("Harbor Boulevard", "turn", "left", coords[ti], total - cum[ti], {
             lanes: [
               { indications: ["left"], valid: true },
               { indications: ["straight"], valid: false },
@@ -100,14 +110,38 @@ const TRIPS = [
   trip(8 * 86400e3, "Napa Valley", true, 84, 76, 78, 49),
 ];
 
-// Plain street-grid tile used when real map tiles can't be reached (e.g. a sandbox).
-function standInTile(x, y) {
+// Plain stand-in tile used when real map tiles can't be reached (e.g. a sandbox): a faint side-street
+// grid, plus the saved routes drawn as main roads so the route line visibly follows streets.
+const worldPx = (lon, lat, z) => {
+  const sc = 256 * 2 ** z, sin = Math.sin(toRad(lat));
+  return [((lon + 180) / 360) * sc, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * sc];
+};
+function roadsForTile(x, y, z) {
+  const ox = x * 256, oy = y * 256, paths = [];
+  for (const r of ROUTES.slice(0, 2)) { // only the routes the screenshots show (trip + first charger)
+    let cur = [];
+    const flush = () => { if (cur.length > 1) paths.push(cur); cur = []; };
+    let prevIn = false;
+    for (const [lon, lat] of r.coordinates) {
+      const [wx, wy] = worldPx(lon, lat, z), px = wx - ox, py = wy - oy;
+      const inside = px > -300 && px < 556 && py > -300 && py < 556;
+      if (inside || prevIn) cur.push(`${px.toFixed(1)},${py.toFixed(1)}`); else flush();
+      prevIn = inside;
+    }
+    flush();
+  }
+  const w = Math.max(4, Math.min(10, (z - 8) * 1.1));
+  const d = paths.map((p) => `M${p.join("L")}`).join("");
+  return d ? `<path d="${d}" fill="none" stroke="#d9d2c0" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="#fffdf6" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+}
+function standInTile(x, y, z) {
   const water = (x * 7 + y * 3) % 11 === 0;
   const park = (x + y * 2) % 7 === 0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ebe8e1"/>` +
     (water ? `<rect width="256" height="256" fill="#b9d3e6"/>` : park ? `<rect x="20" y="20" width="216" height="216" rx="12" fill="#cfe3c5"/>` : "") +
-    `<g stroke="#fff" stroke-width="9"><path d="M64 0V256M192 0V256M0 80H256M0 200H256"/></g>` +
-    `<g stroke="#f6c453" stroke-width="3"><path d="M128 0V256M0 140H256" opacity=".7"/></g></svg>`;
+    `<g stroke="#f7f5ef" stroke-width="5"><path d="M64 0V256M192 0V256M0 80H256M0 200H256"/></g>` +
+    roadsForTile(x, y, z) + `</svg>`;
 }
 
 async function realTilesReachable() {
@@ -165,6 +199,7 @@ function serve(dist) {
 }
 
 // ---- Capture ------------------------------------------------------------------------------
+
 async function capture(browser, base, device, useRealTiles) {
   const ctx = await browser.newContext({
     viewport: { width: device.w, height: device.h }, deviceScaleFactor: device.scale,
@@ -189,7 +224,7 @@ async function capture(browser, base, device, useRealTiles) {
     if (u.hostname.endsWith("tile.openstreetmap.org")) {
       if (useRealTiles) return route.continue();
       const [, z, x, y] = u.pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.png/) ?? [];
-      return route.fulfill({ contentType: "image/svg+xml", body: standInTile(+x, +y) });
+      return route.fulfill({ contentType: "image/svg+xml", body: standInTile(+x, +y, +z) });
     }
     if (u.hostname.includes("nominatim")) {
       const q = u.searchParams.get("q") ?? "";
@@ -242,9 +277,11 @@ async function capture(browser, base, device, useRealTiles) {
   await page.getByPlaceholder("To", { exact: true }).fill("Sacramento, CA");
   await page.getByText("Plan Route", { exact: true }).click();
   await page.waitForSelector("text=/Arrive .* with/", { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await shot("02-trip-planner"); // planner form open, with the route and charging plan below it
   await page.getByText("Plan a trip", { exact: true }).click(); // collapse the form so the route shows
   await page.waitForTimeout(1500);
-  await shot("02-plan-trip");
+  await shot("03-trip-route");
 
   // 3. Navigation (reopen it; it was captured after the trip so the order below is the final one)
   await page.goto(base + "/");
@@ -254,17 +291,17 @@ async function capture(browser, base, device, useRealTiles) {
   await page.getByText("Start", { exact: true }).click();
   await page.waitForSelector('[aria-label^="Lane guidance"]', { timeout: 30000 });
   await page.waitForTimeout(2000);
-  await shot("03-navigate");
+  await shot("04-navigate");
 
   // 4/5. History and a trip summary
   await page.goto(base + "/");
   await page.getByRole("tab", { name: /Settings/ }).click();
   await page.getByText("Trip history", { exact: true }).click();
   await page.waitForSelector("text=/3 trips/");
-  await shot("04-trip-history");
+  await shot("05-trip-history");
   await page.getByText("Sacramento, CA").first().click();
   await page.waitForSelector("text=You've arrived");
-  await shot("05-trip-summary");
+  await shot("06-trip-summary");
 
   } catch (e) {
     mkdirSync(OUT, { recursive: true });
