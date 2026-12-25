@@ -8,7 +8,6 @@ names, a synthetic route with lane and speed-limit data, sample trip history) an
 | --- | --- | --- |
 | `screenshots/ios-iphone-6.9in/` | 1290 x 2796 | App Store, 6.9" iPhone (required) |
 | `screenshots/android-phone/` | 1080 x 1920 | Google Play phone screenshots |
-| `screenshots/ios-ipad-13in/` | 2064 x 2752 | App Store, 13" iPad (only if `supportsTablet` is true) |
 | `play-feature-graphic-1024x500.png` | 1024 x 500 | Google Play feature graphic (required) |
 
 Screens: `01-find-chargers`, `02-plan-trip`, `03-navigate`, `04-trip-history`, `05-trip-summary`.
@@ -19,10 +18,9 @@ Screens: `01-find-chargers`, `02-plan-trip`, `03-navigate`, `04-trip-history`, `
   grid were used. Where tiles can't be reached (like the sandbox these were made in), the stand-in
   is used; re-run the script on a machine with internet access, ideally with your production tile
   provider set in the environment, so the screenshots show a real map.
-- **iPad.** The app currently has `supportsTablet: true`, so App Store Connect requires iPad
-  screenshots, but the layouts are phone-first and look sparse on a tablet. Either set
-  `ios.supportsTablet` to `false` in `app.json` (the app then runs as an iPhone app on iPad and no
-  iPad screenshots are needed) or design a tablet layout first.
+- **iPad.** `ios.supportsTablet` is `false` in `app.json`, so the app runs as an iPhone app on iPad
+  and App Store Connect doesn't require iPad screenshots. If you turn it back on, design a tablet
+  layout first, then run `npm run store:screenshots -- --ipad` (13" iPad, 2064 x 2752).
 - **Text in the images.** The map screen's title says "Rivian-compatible chargers" and charger
   badges say "R2 fast charge". That is compatibility information, but check it against store
   rules and your branding choices.
