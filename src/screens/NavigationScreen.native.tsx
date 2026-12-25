@@ -12,6 +12,7 @@ import { useUnits } from "../context/UnitsContext";
 import { useVehicle } from "../context/VehicleContext";
 import { RIVIAN_ESTIMATED_PEAK_DC_KW } from "../constants/rivian";
 import { simulateTrip } from "../utils/tripEnergy";
+import { usePersistedFlag } from "../hooks/usePersistedFlag";
 import { useChargePlan } from "../hooks/useChargePlan";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
@@ -41,6 +42,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   // used for the distance driven since. Adjusting it re-bases the estimate.
   const [batteryBase, setBatteryBase] = useState({ percent: savedPercent, travelledM: 0 });
   const { vehicle } = useVehicle();
+  const [panelCollapsed, setPanelCollapsed] = usePersistedFlag("nav-panel-collapsed", false);
   // Stops the user plans to charge at (station id -> target battery %),
   // remembered between sessions for this destination.
   const { plannedTargets, chargeTarget, togglePlanned, changeChargeTarget, clearPlan } =
@@ -225,6 +227,38 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         polyline={route?.coordinates}
       />
 
+      {status === "navigating" ? (
+        <Pressable
+          style={styles.panelHeader}
+          onPress={() => setPanelCollapsed(!panelCollapsed)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: !panelCollapsed }}
+          accessibilityLabel={`Battery and charging panel, ${panelCollapsed ? "collapsed" : "expanded"}`}
+        >
+          <Ionicons name="battery-half" size={16} color={colors.textSecondary} />
+          <Text style={styles.panelHeaderText}>~{Math.round(currentPercent)}%</Text>
+          {nextStop ? (
+            <>
+              <Ionicons name="flash" size={16} color={colors.success} />
+              <Text style={[styles.panelHeaderText, { flexShrink: 1 }]} numberOfLines={1}>
+                {nextStop.station.title} · {formatDistanceMeters(nextStop.distanceM, unit)}
+                {stopArrivalPercent != null
+                  ? ` · ${Math.max(0, Math.round(stopArrivalPercent))}%`
+                  : ""}
+              </Text>
+            </>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          <Ionicons
+            name={panelCollapsed ? "chevron-up" : "chevron-down"}
+            size={20}
+            color={colors.textMuted}
+          />
+        </Pressable>
+      ) : null}
+
+      {panelCollapsed ? null : (
+        <>
       {status === "navigating" && upcomingStops.length > 0 ? (
         <View style={styles.planStrip}>
           <View style={styles.targetPill}>
@@ -326,6 +360,9 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         </Pressable>
       ) : null}
 
+        </>
+      )}
+
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles.footerStats}>
           {guidance ? (
@@ -417,6 +454,17 @@ function createStyles(colors: ThemeColors) {
     arrivalBox: { alignItems: "flex-end" },
     arrivalPercent: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
     arrivalLabel: { fontSize: 11, color: colors.textMuted },
+    panelHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    panelHeaderText: { fontSize: 13, fontWeight: "600", color: colors.textPrimary },
     planStrip: {
       flexDirection: "row",
       alignItems: "center",

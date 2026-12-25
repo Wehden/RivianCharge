@@ -3,6 +3,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/LeafletMap";
+import { CollapsibleSection } from "../components/CollapsibleSection";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { RADIUS, ThemeColors } from "../constants/theme";
@@ -62,19 +63,25 @@ export function TripScreen() {
 
   return (
     <View style={styles.container}>
-      <TripPlannerForm
-        fromText={fromText}
-        onChangeFromText={setFromText}
-        toText={toText}
-        onChangeToText={setToText}
-        onPlan={planTrip}
-        isPlanning={isPlanning}
-        error={error}
-        routes={plan?.routes ?? []}
-        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
-        onSelectRoute={selectRoute}
-        isSwitchingRoute={isSwitchingRoute}
-      />
+      <CollapsibleSection
+        id="trip-planner"
+        title="Plan a trip"
+        summary={toText.trim() ? `to ${toText.trim()}` : undefined}
+      >
+        <TripPlannerForm
+          fromText={fromText}
+          onChangeFromText={setFromText}
+          toText={toText}
+          onChangeToText={setToText}
+          onPlan={planTrip}
+          isPlanning={isPlanning}
+          error={error}
+          routes={plan?.routes ?? []}
+          selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+          onSelectRoute={selectRoute}
+          isSwitchingRoute={isSwitchingRoute}
+        />
+      </CollapsibleSection>
 
       {plan && selectedRoute ? (
         <>

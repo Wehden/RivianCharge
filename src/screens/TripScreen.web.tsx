@@ -1,5 +1,6 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
+import { CollapsibleSection } from "../components/CollapsibleSection";
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { ThemeColors } from "../constants/theme";
@@ -30,19 +31,25 @@ export function TripScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      <TripPlannerForm
-        fromText={fromText}
-        onChangeFromText={setFromText}
-        toText={toText}
-        onChangeToText={setToText}
-        onPlan={planTrip}
-        isPlanning={isPlanning}
-        error={error}
-        routes={plan?.routes ?? []}
-        selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
-        onSelectRoute={selectRoute}
-        isSwitchingRoute={isSwitchingRoute}
-      />
+      <CollapsibleSection
+        id="trip-planner"
+        title="Plan a trip"
+        summary={toText.trim() ? `to ${toText.trim()}` : undefined}
+      >
+        <TripPlannerForm
+          fromText={fromText}
+          onChangeFromText={setFromText}
+          toText={toText}
+          onChangeToText={setToText}
+          onPlan={planTrip}
+          isPlanning={isPlanning}
+          error={error}
+          routes={plan?.routes ?? []}
+          selectedRouteIndex={plan?.selectedRouteIndex ?? 0}
+          onSelectRoute={selectRoute}
+          isSwitchingRoute={isSwitchingRoute}
+        />
+      </CollapsibleSection>
       {plan ? (
         <>
           <Text style={styles.webBanner}>
