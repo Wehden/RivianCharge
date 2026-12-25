@@ -1,7 +1,7 @@
 import React from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RADIUS, ThemeColors } from "../constants/theme";
-import { PROVIDERS } from "../config/providers";
+import { PRIVACY_POLICY_URL, PROVIDERS } from "../config/providers";
 import { useTheme } from "../context/ThemeContext";
 
 const SOURCES: { name: string; what: string; license: string; url: string }[] = [
@@ -41,6 +41,7 @@ const SOURCES: { name: string; what: string; license: string; url: string }[] = 
 export function AboutScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const privacyUrl = PRIVACY_POLICY_URL;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -57,6 +58,17 @@ export function AboutScreen() {
           <Text style={styles.cardLicense}>{src.license}</Text>
         </Pressable>
       ))}
+
+      {privacyUrl ? (
+        <Pressable
+          style={styles.card}
+          onPress={() => Linking.openURL(privacyUrl)}
+          accessibilityRole="link"
+        >
+          <Text style={styles.cardTitle}>Privacy policy</Text>
+          <Text style={styles.cardText}>How your location and trip data are used</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.heading}>Please note</Text>
       <View style={styles.card}>
