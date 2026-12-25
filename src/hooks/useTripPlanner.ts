@@ -1,15 +1,9 @@
 import { useCallback, useState } from "react";
-import { fetchNearbyChargers } from "../api/openChargeMap";
 import { fetchRoutes, geocodeLocation } from "../api/routing";
+import { fetchChargingStopsAlongRoute } from "../api/tripStops";
 import { fetchNearbySightseeing } from "../api/wikipedia";
-import { RIVIAN_DC_FAST_CONNECTOR_IDS, USEFUL_DC_FAST_MIN_KW } from "../constants/rivian";
-import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
-import { haversineDistanceKm } from "../utils/distance";
-import { pickSampleIntervalKm, sampleRouteAtInterval } from "../utils/routeSampling";
 import { ChargerStation, Coordinates, RouteInfo, SightseeingSpot } from "../types";
 import { useCurrentLocation } from "./useCurrentLocation";
-
-const MAX_STOPS_PER_SAMPLE = 4;
 
 export interface TripPlan {
   routes: RouteInfo[];
@@ -19,55 +13,11 @@ export interface TripPlan {
   sightseeing: SightseeingSpot[];
 }
 
-function nearestSampleIndex(point: Coordinates, samples: Coordinates[]): number {
-  let bestIndex = 0;
-  let bestDistance = Infinity;
-  samples.forEach((sample, index) => {
-    const distance = haversineDistanceKm(point, sample);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestIndex = index;
-    }
-  });
-  return bestIndex;
-}
-
 // Stops/sightseeing are computed per-route (samples walk that route's own
 // polyline), so this runs again whenever the selected route changes -
 // not just once at plan time.
 async function computeStopsAndSightseeing(route: RouteInfo) {
-  const intervalKm = pickSampleIntervalKm(route.distanceKm);
-  const sampleCenters = sampleRouteAtInterval(route.coordinates, intervalKm);
-  const searchRadiusKm = Math.min(intervalKm * 0.6, 40);
-
-  // Cap to the strongest few chargers per sample point rather than every
-  // charger in range - a dense city near the route can otherwise return
-  // 100+ stations, which is noise for a road-trip stop list.
-  const chargerResults = await Promise.all(
-    sampleCenters.map((center) =>
-      fetchNearbyChargers({
-        center,
-        distanceKm: searchRadiusKm,
-        connectionTypeIds: RIVIAN_DC_FAST_CONNECTOR_IDS,
-        minPowerKW: USEFUL_DC_FAST_MIN_KW,
-        maxResults: 25,
-      })
-        .then((stations) =>
-          stations
-            .filter(isRivianDCFastCompatible)
-            .sort((a, b) => (bestRivianPowerKW(b) ?? 0) - (bestRivianPowerKW(a) ?? 0))
-            .slice(0, MAX_STOPS_PER_SAMPLE)
-        )
-        .catch(() => [] as ChargerStation[])
-    )
-  );
-  const stopsById = new Map<number, ChargerStation>();
-  chargerResults.flat().forEach((station) => stopsById.set(station.id, station));
-  const stops = Array.from(stopsById.values()).sort(
-    (a, b) =>
-      nearestSampleIndex({ latitude: a.latitude, longitude: a.longitude }, sampleCenters) -
-      nearestSampleIndex({ latitude: b.latitude, longitude: b.longitude }, sampleCenters)
-  );
+  const { sampleCenters, stops } = await fetchChargingStopsAlongRoute(route);
 
   const sightseeingResults = await Promise.all(
     sampleCenters.map((center) =>
