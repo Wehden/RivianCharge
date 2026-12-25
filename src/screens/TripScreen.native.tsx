@@ -6,11 +6,16 @@ import { LeafletMap, LeafletMapHandle, LeafletMarkerData } from "../components/L
 import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { RADIUS, ThemeColors } from "../constants/theme";
+import { ChargerStation } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
+import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { buildPlanMarkers } from "../utils/planMarkers";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { isRivianDCFastCompatible } from "../utils/chargerCompat";
 import { openNavigation } from "../utils/navigation";
+
+const NO_STOPS: ChargerStation[] = [];
 
 export function TripScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -30,6 +35,7 @@ export function TripScreen() {
   } = useTripPlanner();
   const mapRef = useRef<LeafletMapHandle>(null);
   const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
+  const chargePlan = useTripChargePlan(selectedRoute, plan?.stops ?? NO_STOPS);
 
   useEffect(() => {
     if (selectedRoute) mapRef.current?.fitToCoordinates(selectedRoute.coordinates);
@@ -37,14 +43,12 @@ export function TripScreen() {
 
   const markers: LeafletMarkerData[] = useMemo(() => {
     if (!plan) return [];
-    const stopMarkers: LeafletMarkerData[] = plan.stops.map((station) => ({
-      id: `stop-${station.id}`,
-      latitude: station.latitude,
-      longitude: station.longitude,
-      color: isRivianDCFastCompatible(station) ? colors.success : colors.textMuted,
-      title: station.title,
-      subtitle: station.operatorTitle ?? undefined,
-    }));
+    const stopMarkers = buildPlanMarkers(
+      chargePlan.placed,
+      selectedRoute?.coordinates[selectedRoute.coordinates.length - 1] ?? { latitude: 0, longitude: 0 },
+      chargePlan.destinationPercent,
+      colors
+    );
     const spotMarkers: LeafletMarkerData[] = plan.sightseeing.map((spot) => ({
       id: `spot-${spot.pageId}`,
       latitude: spot.latitude,
@@ -54,7 +58,7 @@ export function TripScreen() {
       subtitle: "Sightseeing",
     }));
     return [...stopMarkers, ...spotMarkers];
-  }, [plan, colors]);
+  }, [plan, colors, chargePlan.placed, chargePlan.destinationPercent, selectedRoute]);
 
   return (
     <View style={styles.container}>
@@ -120,7 +124,7 @@ export function TripScreen() {
             <TripResults
               stops={plan.stops}
               sightseeing={plan.sightseeing}
-              route={plan.routes[plan.selectedRouteIndex] ?? null}
+              chargePlan={chargePlan}
             />
           </ScrollView>
         </>

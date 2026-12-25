@@ -18,6 +18,10 @@ export interface LeafletMarkerData {
   subtitle?: string;
   /** Only markers with this set show a tappable "View details" link. */
   navigable?: boolean;
+  /** Draws a larger pin with a charging bolt (e.g. a planned charging stop). */
+  emphasis?: boolean;
+  /** Short label always shown above the pin (e.g. "→ 80%"). */
+  badge?: string;
 }
 
 export interface LeafletMapHandle {
@@ -164,6 +168,9 @@ function buildHtml(
     html, body, #map { height: 100%; margin: 0; padding: 0; }
     .rc-dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
     .rc-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
+    .rc-pin-plan { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; line-height: 1; border-width: 3px; }
+    .leaflet-tooltip.rc-badge { background: ${surfaceColor}; color: ${textColor}; border: none; border-radius: 10px; font-weight: 700; font-size: 11px; padding: 2px 7px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .leaflet-tooltip-top.rc-badge:before { display: none; }
     .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); background: ${surfaceColor}; color: ${textColor}; }
     .leaflet-popup-tip { background: ${surfaceColor}; }
     .leaflet-popup-content a.rc-details { color: ${polylineColor}; font-weight: 600; text-decoration: none; }
@@ -207,12 +214,16 @@ function buildHtml(
       var markers = JSON.parse(json);
       markerLayer.clearLayers();
       markers.forEach(function (m) {
+        var size = m.emphasis ? 26 : 16;
         var icon = L.divIcon({
           className: '',
-          html: '<div class="rc-pin" style="width:16px;height:16px;background:' + m.color + ';"></div>',
-          iconSize: [16, 16],
+          html: '<div class="rc-pin' + (m.emphasis ? ' rc-pin-plan' : '') + '" style="width:' + size + 'px;height:' + size + 'px;background:' + m.color + ';">' + (m.emphasis ? '&#9889;' : '') + '</div>',
+          iconSize: [size, size],
         });
-        var marker = L.marker([m.latitude, m.longitude], { icon: icon }).addTo(markerLayer);
+        var marker = L.marker([m.latitude, m.longitude], { icon: icon, zIndexOffset: m.emphasis ? 500 : 0 }).addTo(markerLayer);
+        if (m.badge) {
+          marker.bindTooltip(escapeHtml(m.badge), { permanent: true, direction: 'top', offset: [0, -size / 2], className: 'rc-badge' });
+        }
         var html = '';
         if (m.title) html += '<b>' + escapeHtml(m.title) + '</b>';
         if (m.subtitle) html += '<br/>' + escapeHtml(m.subtitle);

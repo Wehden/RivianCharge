@@ -4,7 +4,11 @@ import { TripPlannerForm } from "../components/TripPlannerForm";
 import { TripResults } from "../components/TripResults";
 import { ThemeColors } from "../constants/theme";
 import { useTheme } from "../context/ThemeContext";
+import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { ChargerStation } from "../types";
 import { useTripPlanner } from "../hooks/useTripPlanner";
+
+const NO_STOPS: ChargerStation[] = [];
 
 export function TripScreen() {
   const { colors } = useTheme();
@@ -21,6 +25,8 @@ export function TripScreen() {
     planTrip,
     selectRoute,
   } = useTripPlanner();
+  const selectedRoute = plan?.routes[plan.selectedRouteIndex] ?? null;
+  const chargePlan = useTripChargePlan(selectedRoute, plan?.stops ?? NO_STOPS);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -45,7 +51,7 @@ export function TripScreen() {
           <TripResults
               stops={plan.stops}
               sightseeing={plan.sightseeing}
-              route={plan.routes[plan.selectedRouteIndex] ?? null}
+              chargePlan={chargePlan}
             />
         </>
       ) : null}

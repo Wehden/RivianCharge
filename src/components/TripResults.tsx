@@ -6,8 +6,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { ChargerCard } from "./ChargerCard";
 import { SightseeingCard } from "./SightseeingCard";
 import { RootStackParamList } from "../navigation/types";
-import { ChargerStation, RouteInfo, SightseeingSpot } from "../types";
-import { useTripChargePlan } from "../hooks/useTripChargePlan";
+import { ChargerStation, SightseeingSpot } from "../types";
+import { TripChargePlan } from "../hooks/useTripChargePlan";
 import { useUnits } from "../context/UnitsContext";
 import { formatDistanceMeters } from "../utils/format";
 import { VEHICLE_LABELS } from "../constants/rivian";
@@ -20,12 +20,12 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function TripResults({
   stops,
   sightseeing,
-  route,
+  chargePlan,
 }: {
   stops: ChargerStation[];
   sightseeing: SightseeingSpot[];
-  /** The selected route; enables the charging plan. */
-  route?: RouteInfo | null;
+  /** The trip's charging plan (owned by the screen so the map can show it too). */
+  chargePlan?: TripChargePlan | null;
 }) {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
@@ -33,14 +33,14 @@ export function TripResults({
   const { vehicle } = useVehicle();
   const vehicleLabel = VEHICLE_LABELS[vehicle];
   const { unit } = useUnits();
-  const plan = useTripChargePlan(route ?? null, stops);
-  const placedById = new Map(plan.placed.map((p) => [p.station.id, p]));
+  const plan = chargePlan ?? null;
+  const placedById = new Map((plan?.placed ?? []).map((p) => [p.station.id, p]));
   const fmtDuration = (min: number) => {
     const total = Math.round(min);
     const h = Math.floor(total / 60);
     return h > 0 ? `${h} h ${total % 60} min` : `${total} min`;
   };
-  const destPct = plan.destinationPercent;
+  const destPct = plan?.destinationPercent ?? 0;
   const pctColor = (pct: number) =>
     pct < 5 ? colors.danger : pct < 10 ? colors.warning : colors.textPrimary;
 
@@ -49,7 +49,7 @@ export function TripResults({
       <Text style={styles.sectionTitle}>
         Charging stops along the way ({stops.length})
       </Text>
-      {route && stops.length > 0 ? (
+      {plan && stops.length > 0 ? (
         <View style={styles.planCard}>
           <Text style={styles.planTitle}>Charging plan</Text>
           <View style={styles.planRow}>
@@ -99,7 +99,7 @@ export function TripResults({
                 station={station}
                 onPress={() => navigation.navigate("ChargerDetail", { station })}
               />
-              {route && placement ? (
+              {plan && placement ? (
                 <Pressable
                   style={[styles.planToggle, placement.plannedTarget != null && styles.planToggleOn]}
                   onPress={() => plan.togglePlanned(station.id)}

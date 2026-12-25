@@ -99,3 +99,5 @@ export function useTripChargePlan(route: RouteInfo | null, stops: ChargerStation
     changeChargeTarget: plan.changeChargeTarget,
   };
 }
+
+export type TripChargePlan = ReturnType<typeof useTripChargePlan>;

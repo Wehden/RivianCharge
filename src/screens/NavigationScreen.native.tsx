@@ -91,9 +91,19 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         id: `stop-${station.id}`,
         latitude: station.latitude,
         longitude: station.longitude,
-        color: isRivianDCFastCompatible(station) ? colors.success : colors.textMuted,
+        color:
+          plannedTargets[station.id] != null
+            ? colors.accentBlue
+            : isRivianDCFastCompatible(station)
+              ? colors.success
+              : colors.textMuted,
         title: station.title,
-        subtitle: station.operatorTitle ?? "Charging stop",
+        subtitle:
+          plannedTargets[station.id] != null
+            ? `Charging to ${plannedTargets[station.id]}%`
+            : station.operatorTitle ?? "Charging stop",
+        emphasis: plannedTargets[station.id] != null,
+        badge: plannedTargets[station.id] != null ? `→ ${plannedTargets[station.id]}%` : undefined,
       })),
       {
         id: "destination",
@@ -104,7 +114,7 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destination, destinationLabel, colors, stops]
+    [destination, destinationLabel, colors, stops, plannedTargets]
   );
 
   const currentPercent = clampPercent(
