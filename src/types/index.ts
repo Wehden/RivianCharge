@@ -83,3 +83,21 @@ export interface RouteInfo {
   /** Posted limit in km/h for each route segment (null = unknown). Absent if the server gave none. */
   speedLimits?: (number | null)[];
 }
+
+/** What the trip summary screen shows after navigation ends (JSON-serializable). */
+export interface TripSummaryData {
+  destinationLabel?: string;
+  /** True if the destination was reached; false if the user ended early. */
+  arrived: boolean;
+  endedAt: number;
+  durationS: number;
+  distanceM: number;
+  maxSpeedKmh: number | null;
+  /** Estimated battery % when navigation started and ended. */
+  startPercent: number;
+  endPercent: number;
+  /** Estimated energy used driving (kWh); charging added at stops is not counted. */
+  energyKWh: number;
+  /** Planned charging stops the driver passed. */
+  plannedStopsPassed: number;
+}
