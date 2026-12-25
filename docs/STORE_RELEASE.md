@@ -20,6 +20,25 @@
 4. **Leaflet from a CDN.** The map page loads Leaflet from unpkg.com at runtime. Bundle it
    (or self-host it) so the map doesn't depend on a third-party CDN being up.
 
+## Hosting the privacy policy
+
+Both stores need a public URL. The policy's source is `docs/PRIVACY_POLICY.md`; a script turns it
+into a static page you can host for free with GitHub Pages:
+
+1. Fill in every `[placeholder]` in `docs/PRIVACY_POLICY.md` (developer name, contact email,
+   date, and your routing/geocoding/tile providers).
+2. Run `npm run build:privacy:strict`. It refuses to build while any placeholder remains, then
+   writes `docs/privacy/index.html` (and a `docs/index.html` redirect).
+3. Commit those files and merge to `main`.
+4. In the GitHub repo: **Settings > Pages > Build and deployment > Deploy from a branch >
+   `main` / `/docs`**. The policy appears at `https://<user>.github.io/<repo>/privacy/`.
+5. Use that URL in both store listings and set `EXPO_PUBLIC_PRIVACY_POLICY_URL` so the About screen
+   links to it. Re-run step 2 and commit whenever the policy changes.
+
+The repo name is part of the URL, and it still says "RivianCharge". Rename the repo (GitHub keeps
+redirecting the old name) or host the `docs/privacy` folder elsewhere if you don't want that in
+the URL you give the stores.
+
 ## Accounts
 
 - Apple Developer Program ($99/yr).

@@ -24,3 +24,6 @@ export const PROVIDERS = {
   /** True if any of routing, geocoding or tiles still uses an OpenStreetMap public server. */
   usesPublicDemoServers: !CUSTOM_OSRM || !CUSTOM_GEOCODER || !CUSTOM_TILES,
 };
+
+/** Public URL of the hosted privacy policy (see docs/STORE_RELEASE.md). Unset hides the in-app link. */
+export const PRIVACY_POLICY_URL = env(process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL);

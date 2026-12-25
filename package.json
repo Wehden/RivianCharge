@@ -31,6 +31,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "marked": "^18.4.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -39,7 +40,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:dev:android": "eas build --profile development --platform android",
-    "build:dev:ios": "eas build --profile development --platform ios"
+    "build:dev:ios": "eas build --profile development --platform ios",
+    "build:privacy": "node scripts/build-privacy.mjs",
+    "build:privacy:strict": "node scripts/build-privacy.mjs --strict"
   },
   "private": true
 }
