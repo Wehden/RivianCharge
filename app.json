@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "scheme": "chargetrail",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.wehden.chargetrail",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "ChargeTrail uses your location to find nearby EV chargers and sightseeing stops.",

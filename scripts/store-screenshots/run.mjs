@@ -1,7 +1,8 @@
 // Generates app-store screenshots by driving the real app (web export) in
 // headless Chromium with mocked network data. See store-assets/README.md.
 //
-//   npm run store:screenshots
+//   npm run store:screenshots            iPhone + Android phone + Play feature graphic
+//   npm run store:screenshots -- --ipad  also 13" iPad (only if supportsTablet is true)
 //
 // Needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`,
 // or set PLAYWRIGHT_DIR to a node_modules folder that has it).
@@ -35,8 +36,9 @@ const { chromium } = loadPlaywright();
 const DEVICES = [
   { dir: "ios-iphone-6.9in", w: 430, h: 932, scale: 3 }, // 1290x2796
   { dir: "android-phone", w: 405, h: 720, scale: 2.6666667 }, // 1080x1920
-  { dir: "ios-ipad-13in", w: 1032, h: 1376, scale: 2 }, // 2064x2752
-];
+  // iPad shots are only needed if app.json sets ios.supportsTablet to true: `--ipad`.
+  { dir: "ios-ipad-13in", w: 1032, h: 1376, scale: 2, optional: true }, // 2064x2752
+].filter((d) => !d.optional || process.argv.includes("--ipad"));
 
 // ---- Sample data (fictional names; coordinates are generic city-centre values) ------------
 const START = { latitude: 37.7749, longitude: -122.4194 };
