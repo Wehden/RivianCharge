@@ -3,7 +3,7 @@ import * as Speech from "expo-speech";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchRoutes } from "../api/routing";
 import { UnitSystem } from "../context/UnitsContext";
-import { Coordinates, NavStep, RouteInfo } from "../types";
+import { ChargerStation, Coordinates, NavStep, RouteInfo } from "../types";
 import { cumulativeDistances, snapToRoute, stepPositions } from "../utils/routeProgress";
 
 export type NavStatus = "locating" | "routing" | "navigating" | "arrived" | "error";
@@ -15,23 +15,45 @@ const ARRIVE_M = 30;
 const MAX_ACCURACY_M = 80;
 // Announce each upcoming maneuver at these distances (metres).
 const ANNOUNCE_AT_M = [400, 100];
+const STOP_ANNOUNCE_M = 3000;
+// A charging stop counts as passed this far beyond its position on the route.
+const STOP_PASSED_M = 200;
 
 interface RouteGeo {
   route: RouteInfo;
   cum: number[];
   /** Distance along the route of each step's maneuver. */
   stepAlong: number[];
+  /** Distance along the route of each charging stop (parallel to `stops`). */
+  stopAlong: number[];
+  stops: ChargerStation[];
   totalM: number;
 }
 
-function buildGeo(route: RouteInfo): RouteGeo {
+function buildGeo(route: RouteInfo, stops: ChargerStation[]): RouteGeo {
   const cum = cumulativeDistances(route.coordinates);
   return {
     route,
     cum,
     stepAlong: stepPositions(route.steps, route.coordinates, cum),
+    stops,
+    stopAlong: stops.map(
+      (s) =>
+        snapToRoute(
+          { latitude: s.latitude, longitude: s.longitude },
+          route.coordinates,
+          cum,
+          0,
+          route.coordinates.length
+        ).alongM
+    ),
     totalM: cum[cum.length - 1],
   };
+}
+
+export interface NextStop {
+  station: ChargerStation;
+  distanceM: number;
 }
 
 export interface Guidance {
@@ -39,6 +61,14 @@ export interface Guidance {
   distanceToManeuverM: number;
   remainingM: number;
   remainingMin: number;
+}
+
+function nextStopIndex(geo: RouteGeo, alongM: number): number {
+  let best = -1;
+  geo.stopAlong.forEach((a, i) => {
+    if (a > alongM - STOP_PASSED_M && (best === -1 || a < geo.stopAlong[best])) best = i;
+  });
+  return best;
 }
 
 function spokenDistance(meters: number, unit: UnitSystem): string {
@@ -56,13 +86,21 @@ interface Options {
   /** Planned route to follow. Omit to route from the first GPS fix. */
   initialRoute?: RouteInfo;
   destination: Coordinates;
+  /** Charging stops along the route. */
+  stops?: ChargerStation[];
   unit: UnitSystem;
   voiceEnabled: boolean;
 }
 
-export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }: Options) {
+export function useTurnByTurn({
+  initialRoute,
+  destination,
+  stops = [],
+  unit,
+  voiceEnabled,
+}: Options) {
   const [routeGeo, setRouteGeo] = useState<RouteGeo | null>(() =>
-    initialRoute ? buildGeo(initialRoute) : null
+    initialRoute ? buildGeo(initialRoute, stops) : null
   );
   const [status, setStatus] = useState<NavStatus>("locating");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -81,6 +119,8 @@ export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }:
   const voiceRef = useRef(voiceEnabled);
   const unitRef = useRef(unit);
   const arrivedRef = useRef(false);
+  const stopsRef = useRef(stops);
+  stopsRef.current = stops;
 
   voiceRef.current = voiceEnabled;
   unitRef.current = unit;
@@ -114,7 +154,7 @@ export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }:
       try {
         const [route] = await fetchRoutes(from, destination);
         if (!isMounted) return;
-        setRouteGeo(buildGeo(route));
+        setRouteGeo(buildGeo(route, stopsRef.current));
         setStatus("navigating");
         if (isReroute) say("Rerouting");
         else say("Starting navigation");
@@ -170,6 +210,19 @@ export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }:
         return;
       }
 
+      // Heads-up for the next charging stop.
+      const si = nextStopIndex(geo, snap.alongM);
+      if (si !== -1) {
+        const stopDist = geo.stopAlong[si] - snap.alongM;
+        const key = `stop:${geo.stops[si].id}`;
+        if (stopDist <= STOP_ANNOUNCE_M && !spoken.current.has(key)) {
+          spoken.current.add(key);
+          say(
+            `Charging stop ahead in ${spokenDistance(stopDist, unitRef.current)}: ${geo.stops[si].title}`
+          );
+        }
+      }
+
       // Voice prompts for the next maneuver.
       const k = geo.stepAlong.findIndex((a, i) => i > 0 && a > snap.alongM + 5);
       if (k === -1) return;
@@ -220,6 +273,16 @@ export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const nextStop: NextStop | null = useMemo(() => {
+    if (!routeGeo) return null;
+    const i = nextStopIndex(routeGeo, alongM);
+    if (i === -1) return null;
+    return {
+      station: routeGeo.stops[i],
+      distanceM: Math.max(0, routeGeo.stopAlong[i] - alongM),
+    };
+  }, [routeGeo, alongM]);
+
   const guidance: Guidance | null = useMemo(() => {
     if (!routeGeo) return null;
     const k = routeGeo.stepAlong.findIndex((a, i) => i > 0 && a > alongM + 5);
@@ -240,6 +303,7 @@ export function useTurnByTurn({ initialRoute, destination, unit, voiceEnabled }:
     heading,
     route: routeGeo?.route ?? null,
     guidance,
+    nextStop,
     isRerouting,
   };
 }

@@ -10,14 +10,15 @@ import { useTheme } from "../context/ThemeContext";
 import { useUnits } from "../context/UnitsContext";
 import { useTurnByTurn } from "../hooks/useTurnByTurn";
 import { RootStackParamList } from "../navigation/types";
-import { formatDistanceMeters } from "../utils/format";
+import { bestRivianPowerKW, isRivianDCFastCompatible } from "../utils/chargerCompat";
+import { formatDistanceMeters, formatPowerKW } from "../utils/format";
 import { maneuverRotation } from "../utils/instructions";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Navigation">;
 
 export function NavigationScreen({ route: navRoute, navigation }: Props) {
   useKeepAwake();
-  const { destination, destinationLabel, route: plannedRoute } = navRoute.params;
+  const { destination, destinationLabel, route: plannedRoute, stops = [] } = navRoute.params;
   const { colors, scheme } = useTheme();
   const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
@@ -25,9 +26,11 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const mapRef = useRef<LeafletMapHandle>(null);
 
-  const { status, errorMessage, position, heading, route, guidance, isRerouting } = useTurnByTurn({
+  const { status, errorMessage, position, heading, route, guidance, nextStop, isRerouting } =
+    useTurnByTurn({
     initialRoute: plannedRoute,
     destination,
+    stops,
     unit,
     voiceEnabled,
   });
@@ -38,6 +41,14 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
 
   const markers: LeafletMarkerData[] = useMemo(
     () => [
+      ...stops.map((station) => ({
+        id: `stop-${station.id}`,
+        latitude: station.latitude,
+        longitude: station.longitude,
+        color: isRivianDCFastCompatible(station) ? colors.success : colors.textMuted,
+        title: station.title,
+        subtitle: station.operatorTitle ?? "Charging stop",
+      })),
       {
         id: "destination",
         latitude: destination.latitude,
@@ -46,7 +57,8 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         title: destinationLabel ?? "Destination",
       },
     ],
-    [destination, destinationLabel, colors]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [destination, destinationLabel, colors, navRoute.params.stops]
   );
 
   const upcoming = guidance?.upcoming;
@@ -116,6 +128,24 @@ export function NavigationScreen({ route: navRoute, navigation }: Props) {
         polyline={route?.coordinates}
       />
 
+      {nextStop && status === "navigating" ? (
+        <Pressable
+          style={styles.stopBar}
+          onPress={() => navigation.navigate("ChargerDetail", { station: nextStop.station })}
+        >
+          <Ionicons name="flash" size={18} color={colors.success} />
+          <Text style={styles.stopText} numberOfLines={1}>
+            Next charger: {nextStop.station.title}
+          </Text>
+          <Text style={styles.stopMeta}>
+            {formatDistanceMeters(nextStop.distanceM, unit)}
+            {bestRivianPowerKW(nextStop.station)
+              ? ` · ${formatPowerKW(bestRivianPowerKW(nextStop.station))}`
+              : ""}
+          </Text>
+        </Pressable>
+      ) : null}
+
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles.footerStats}>
           {guidance ? (
@@ -167,6 +197,16 @@ function createStyles(colors: ThemeColors) {
     bannerDistance: { color: colors.brandText, fontSize: 26, fontWeight: "800" },
     bannerTitle: { color: colors.brandText, fontSize: 17, fontWeight: "600", flexShrink: 1 },
     bannerSub: { color: colors.brandText, opacity: 0.8, fontSize: 13, marginTop: 2 },
+    stopBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.successBg,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    stopText: { flex: 1, color: colors.textPrimary, fontWeight: "600", fontSize: 14 },
+    stopMeta: { color: colors.textSecondary, fontSize: 13 },
     footer: {
       flexDirection: "row",
       alignItems: "center",
