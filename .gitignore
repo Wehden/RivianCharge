@@ -40,3 +40,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# screenshot script debug output
+store-assets/_failure.png

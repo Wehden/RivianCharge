@@ -89,12 +89,23 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
   );
   const inject = (js: string) => webviewRef.current?.injectJavaScript(`${js}; true;`);
 
+  // Handle calls (fit / recenter / navigation position) can arrive before the
+  // map page has finished loading, when its functions don't exist yet. Hold
+  // the latest call of each kind and replay it once the page says it's ready.
+  const pending = useRef(new Map<string, string>());
+  const callWhenReady = (kind: string, js: string) => {
+    if (isReady.current) inject(js);
+    else pending.current.set(kind, js);
+  };
+
   useImperativeHandle(ref, () => ({
-    fitToCoordinates: (points) => inject(`window.fitToBounds(${JSON.stringify(JSON.stringify(points))})`),
+    fitToCoordinates: (points) =>
+      callWhenReady("fit", `window.fitToBounds(${JSON.stringify(JSON.stringify(points))})`),
     recenter: (center, zoom) =>
-      inject(`window.recenter(${center.latitude}, ${center.longitude}, ${zoom ?? initialZoom})`),
+      callWhenReady("move", `window.recenter(${center.latitude}, ${center.longitude}, ${zoom ?? initialZoom})`),
     setNavigationPosition: (position, heading, follow) =>
-      inject(
+      callWhenReady(
+        "nav",
         `window.setNavPosition(${position.latitude}, ${position.longitude}, ${heading ?? "null"}, ${follow})`
       ),
   }));
@@ -129,6 +140,8 @@ export const LeafletMap = forwardRef<LeafletMapHandle, LeafletMapProps>(function
       if (userLocation) {
         inject(`window.setUserLocation(${userLocation.latitude}, ${userLocation.longitude})`);
       }
+      pending.current.forEach((js) => inject(js));
+      pending.current.clear();
     } else if (msg.type === "markerPress") {
       onMarkerPress?.(msg.id);
     } else if (msg.type === "regionChange") {
@@ -187,7 +200,7 @@ function buildHtml(
   <div id="map"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    var map = L.map('map').setView([${center.latitude}, ${center.longitude}], ${zoom});
+    var map = L.map('map', { zoomControl: false }).setView([${center.latitude}, ${center.longitude}], ${zoom});
     L.tileLayer(${JSON.stringify(PROVIDERS.tileUrl)}, {
       maxZoom: 19,
       attribution: ${JSON.stringify(PROVIDERS.tileAttribution)},
